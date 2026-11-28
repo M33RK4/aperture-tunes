@@ -210,8 +210,10 @@ function renderLib() {
       const s = g.songs.find((x) => x.cover) || g.songs[0];
       return `<div class="tile" data-key="${esc(g.key)}" title="${esc(g.label)} // ${esc(artistOf(s))}">${artImg(s)}<div class="a">${esc(g.label)}</div><div class="b">${esc(artistOf(s))}</div></div>`;
     }).join('') || '<div class="empty">&gt; Nothing matches your search.</div>';
+    albSelDraw();
     return;
   }
+  albSelDraw();
 
   let songs = list;
   if (useGroups) {
@@ -260,10 +262,104 @@ $$('#libTabs [data-mode]').forEach((b) => b.addEventListener('click', () => {
   renderLib();
 }));
 $('#libSearch').addEventListener('input', (e) => { LV.search = e.target.value; renderLib(); });
+// ---- picking several albums in the grid ----
+// shift- or ctrl-click an album to pick it (again to let it go), or drag a box around some (hold shift or ctrl to add
+// to the ones picked already). the picked ones stay picked while you scroll or search, until you play them or let go
+// of them (CLEAR, Esc, or a click on an empty spot). a plain click on an album still opens it
+LV.albSel = new Set();
+// in the grid's own order (by name), whatever's on the screen right now
+const albSelKeys = () => groupsOf(LIB.songs, 'albums').map((g) => g.key).filter((k) => LV.albSel.has(k));
+const albSelPaths = () => albSelKeys().flatMap((k) => albumSongs(k).map((s) => s.path));
+function albSelDraw() {
+  const grid = !$('#libGrid').hidden;
+  for (const t of $$('#libGrid .tile')) t.classList.toggle('sel', LV.albSel.has(t.dataset.key));
+  const n = LV.albSel.size;
+  $('#libAlbBar').hidden = !grid || !n;
+  if (!grid || !n) return;
+  const songs = albSelKeys().flatMap((k) => albumSongs(k));
+  $('#libAlbInfo').textContent = `${plural(n, 'ALBUM').toUpperCase()} PICKED // ${plural(songs.length, 'SONG').toUpperCase()} // ${totalTime(songs)}`;
+}
+function albSelClear() { LV.albSel.clear(); albSelDraw(); }
+function albSelToggle(key) { LV.albSel.has(key) ? LV.albSel.delete(key) : LV.albSel.add(key); albSelDraw(); }
 $('#libGrid').addEventListener('click', (e) => {
+  // the end of dragging a box: not a click on whatever it ended on
+  if (LV.boxed) { LV.boxed = false; return; }
   const t = e.target.closest('.tile');
-  if (t) openAlbum(t.dataset.key);
+  if (!t) { if (!e.shiftKey && !e.ctrlKey && !e.metaKey && LV.albSel.size) albSelClear(); return; }
+  if (e.shiftKey || e.ctrlKey || e.metaKey) return albSelToggle(t.dataset.key);
+  openAlbum(t.dataset.key);
 });
+// dragging a box: from anywhere in the grid, it only becomes a box once the mouse has moved a little
+$('#libGrid').addEventListener('pointerdown', (e) => {
+  if (e.button !== 0) return;
+  const grid = $('#libGrid');
+  if (e.shiftKey) e.preventDefault(); // no text selection on shift-click
+  const at = (ev) => { const r = grid.getBoundingClientRect(); return { x: ev.clientX - r.left + grid.scrollLeft, y: ev.clientY - r.top + grid.scrollTop }; };
+  const start = at(e), keep = e.shiftKey || e.ctrlKey || e.metaKey ? new Set(LV.albSel) : new Set();
+  let box = null, last = e, scroll = 0;
+  const update = () => {
+    const p = at(last);
+    if (!box) {
+      if (Math.hypot(p.x - start.x, p.y - start.y) < 7) return;
+      box = document.createElement('div');
+      box.className = 'selbox';
+      grid.appendChild(box);
+    }
+    const L = Math.min(start.x, p.x), T = Math.min(start.y, p.y), W = Math.abs(p.x - start.x), H = Math.abs(p.y - start.y);
+    Object.assign(box.style, { left: `${L}px`, top: `${T}px`, width: `${W}px`, height: `${H}px` });
+    const sel = new Set(keep);
+    for (const t of grid.querySelectorAll('.tile')) {
+      if (t.offsetLeft < L + W && t.offsetLeft + t.offsetWidth > L && t.offsetTop < T + H && t.offsetTop + t.offsetHeight > T) sel.add(t.dataset.key);
+    }
+    LV.albSel = sel;
+    albSelDraw();
+  };
+  // near the top or bottom edge the grid scrolls along
+  const tick = () => {
+    const r = grid.getBoundingClientRect(), y = last.clientY;
+    const v = y < r.top + 40 ? -Math.min(30, (r.top + 40 - y) / 2) : y > r.bottom - 40 ? Math.min(30, (y - r.bottom + 40) / 2) : 0;
+    if (box && v) { grid.scrollTop += v; update(); }
+    scroll = requestAnimationFrame(tick);
+  };
+  const move = (ev) => { last = ev; update(); };
+  const up = () => {
+    window.removeEventListener('pointermove', move);
+    window.removeEventListener('pointerup', up);
+    cancelAnimationFrame(scroll);
+    if (box) {
+      box.remove();
+      LV.boxed = true;
+      setTimeout(() => { LV.boxed = false; }, 0);
+    }
+  };
+  window.addEventListener('pointermove', move);
+  window.addEventListener('pointerup', up);
+  window.addEventListener('pointercancel', up, { once: true });
+  scroll = requestAnimationFrame(tick);
+});
+const albSelDo = (fn, msg) => () => {
+  const paths = albSelPaths();
+  if (!paths.length) return;
+  fn(paths);
+  const n = LV.albSel.size;
+  albSelClear();
+  if (msg) toast(msg(n, paths.length));
+};
+$('#libAlbPlay').addEventListener('click', albSelDo((p) => playPaths(p)));
+$('#libAlbShuffle').addEventListener('click', albSelDo((p) => playPaths(p, { shuffle: true })));
+$('#libAlbNext').addEventListener('click', albSelDo((p) => insertNext(p), (a, s) => `${plural(a, 'ALBUM').toUpperCase()} (${plural(s, 'SONG').toUpperCase()}) UP NEXT`));
+$('#libAlbQueue').addEventListener('click', albSelDo((p) => enqueue(p), (a, s) => `ADDED ${plural(a, 'ALBUM').toUpperCase()} (${plural(s, 'SONG').toUpperCase()}) TO THE QUEUE`));
+$('#libAlbClear').addEventListener('click', albSelClear);
+// Esc lets go of the picked albums (before it does anything else), Ctrl+A picks every album on the screen
+document.addEventListener('keydown', (e) => {
+  if (view !== 'lib' || $('#libGrid').hidden || e.target.closest?.('input, textarea') || $('.dlg:not([hidden])') || $('.ctx')) return;
+  if (e.key === 'Escape' && LV.albSel.size) { e.preventDefault(); e.stopImmediatePropagation(); albSelClear(); }
+  else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a') {
+    e.preventDefault();
+    for (const t of $$('#libGrid .tile')) LV.albSel.add(t.dataset.key);
+    albSelDraw();
+  }
+}, true);
 $('#libSelAll').addEventListener('click', () => {
   if (LV.sel.size === LV.list.length) LV.sel.clear();
   else LV.list.forEach((s) => LV.sel.add(s.path));

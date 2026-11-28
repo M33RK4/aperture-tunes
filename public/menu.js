@@ -20,7 +20,7 @@ function openMenu(x, y, title, items, parent = null) {
   const m = document.createElement('div');
   m.className = 'ctx';
   m.innerHTML = (title ? `<div class="ct">${esc(title)}</div>` : '') + items.map((it, i) => (it === '-' ? '<div class="sep"></div>'
-    : `<div class="ci ${it.sub ? 'has' : ''}" data-i="${i}"><span>${esc(it.label)}</span>${it.sub ? '<small>&#9656;</small>' : it.hint ? `<small>${esc(it.hint)}</small>` : ''}</div>`)).join('');
+    : `<div class="ci ${it.sub ? 'has' : ''}" data-i="${i}"><span>${esc(it.label)}</span>${it.sub ? '<small>&#9656;</small>' : it.hint ? `<small>${esc(it.hint)}</small>` : ''}${it.del ? `<button class="cdel" title="${esc(it.delTip || 'Delete')}">&#10005;</button>` : ''}</div>`)).join('');
   screen.appendChild(m);
   // keep it inside the window
   const r = m.getBoundingClientRect();
@@ -43,7 +43,17 @@ function openMenu(x, y, title, items, parent = null) {
     const row = e.target.closest('.ci');
     if (!row) return;
     const it = items[+row.dataset.i];
-    if (it.sub) return;
+    // a row's ✕: either it goes from the menu right away (keep), or the menu closes first (to ask about it)
+    if (e.target.closest('.cdel')) {
+      if (!it.keep) { closeMenus(); it.del(); return; }
+      it.del();
+      row.remove();
+      // no two lines in a row, or a line at either end, once a group is empty
+      $$('.sep', m).forEach((s) => { const a = s.previousElementSibling; if (!a || a.classList.contains('sep') || a.classList.contains('ct') || !s.nextElementSibling) s.remove(); });
+      return;
+    }
+    // a row with its own little menu can still be clicked when it has something to do itself
+    if (it.sub && !it.act) return;
     closeMenus();
     it.act?.();
   });
@@ -98,15 +108,18 @@ function playlistSub(paths) {
 function songMenu(songs, extra = []) {
   const paths = songs.map((s) => s.path);
   const one = songs.length === 1 ? songs[0] : null;
+  const album = one && !one.missing;
+  const playNext = { label: 'PLAY NEXT', act: () => { insertNext(paths); toast(`${songsWord(paths.length)} UP NEXT`); } };
+  // one song: PLAY ALBUM right under PLAY NOW, and PLAY NEXT down with the album bits
   const items = [
     { label: 'PLAY NOW', act: () => playNowPaths(paths) },
-    { label: 'PLAY NEXT', act: () => { insertNext(paths); toast(`${songsWord(paths.length)} UP NEXT`); } },
+    album ? { label: 'PLAY ALBUM', act: () => playPaths(albumSongs(albumKey(one)).map((s) => s.path)) } : playNext,
     { label: 'ADD TO QUEUE', act: () => { enqueue(paths); toast(`ADDED ${songsWord(paths.length)} TO THE QUEUE`); } },
     { label: 'ADD TO PLAYLIST', sub: playlistSub(paths) },
   ];
-  if (one && !one.missing) {
+  if (album) {
     items.push('-',
-      { label: 'PLAY ALBUM', act: () => playPaths(albumSongs(albumKey(one)).map((s) => s.path)) },
+      playNext,
       { label: 'GO TO ALBUM', act: () => openAlbum(albumKey(one)) },
       '-',
       { label: 'VIEW STATISTICS', act: () => showSongStats(one) },
@@ -136,6 +149,25 @@ function albumMenu(key) {
   };
 }
 
+// several albums picked in the grid
+function albumsMenu(keys) {
+  const paths = keys.flatMap((k) => albumSongs(k).map((s) => s.path));
+  const n = plural(keys.length, 'ALBUM').toUpperCase();
+  return {
+    title: `${n} PICKED // ${songsWord(paths.length)}`,
+    items: [
+      { label: 'PLAY THEM', act: () => { playPaths(paths); albSelClear(); } },
+      { label: 'SHUFFLE THEM', act: () => { playPaths(paths, { shuffle: true }); albSelClear(); } },
+      { label: 'PLAY NEXT', act: () => { insertNext(paths); albSelClear(); toast(`${n} (${songsWord(paths.length)}) UP NEXT`); } },
+      { label: 'ADD TO QUEUE', act: () => { enqueue(paths); albSelClear(); toast(`ADDED ${n} (${songsWord(paths.length)}) TO THE QUEUE`); } },
+      { label: 'ADD TO PLAYLIST', sub: playlistSub(paths) },
+      '-',
+      { label: 'EDIT TAGS', hint: songsWord(paths.length), act: () => handEdit(paths) },
+      { label: 'LET GO OF THEM', act: albSelClear },
+    ],
+  };
+}
+
 // a right-clicked row that's part of the ticked songs acts on all of them
 function rowSongs(state, i) {
   const s = state.list[i];
@@ -150,10 +182,15 @@ document.addEventListener('contextmenu', (e) => {
   const qrow = t.closest('#queueList .qrow[data-u]');
   const prow = t.closest('#plSongs .qrow[data-i]');
   const up = t.closest('.upnext .row[data-u]');
+  const npp = t.closest('#npBody .npp');
   if (trow) {
     const state = trow.closest('#albSongs') ? AV : LV;
     menu = songMenu(rowSongs(state, +trow.dataset.i));
-  } else if (tile) menu = albumMenu(tile.dataset.key);
+  } else if (tile) {
+    // an album that's one of several picked ones: the menu's for all of them
+    const key = tile.dataset.key;
+    menu = LV.albSel.size > 1 && LV.albSel.has(key) ? albumsMenu(albSelKeys()) : albumMenu(key);
+  }
   else if (group && LV.tab === 'albums') menu = albumMenu(group.dataset.key);
   else if (qrow || up) {
     const u = +(qrow || up).dataset.u;
@@ -164,7 +201,7 @@ document.addEventListener('contextmenu', (e) => {
     const i = +prow.dataset.i;
     const p = pl?.paths[i];
     if (p) menu = songMenu([libSong(p) || fallbackSong(p)], [{ label: 'REMOVE FROM PLAYLIST', act: () => { updatePl(pl.id, { paths: pl.paths.filter((_, j) => j !== i) }); renderPlNav(); } }]);
-  }
+  } else if (npp) menu = npPanelMenu(npp);
   e.preventDefault();
   if (menu) openMenu(e.clientX, e.clientY, menu.title, menu.items);
   else closeMenus();

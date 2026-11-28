@@ -54,7 +54,7 @@
     <section class="main panelbox" id="main">
       <!-- now playing -->
       <div class="view" data-view="np">
-        <div class="ptitle"><span>APERTURE TUNES // NOW PLAYING</span></div>
+        <div class="ptitle"><span>APERTURE TUNES // NOW PLAYING</span><div class="tabs"><span id="npTray"></span><button class="tab" id="npPresets" hidden title="Ready-made layouts and your own saved ones // save this one">[ READY-MADE &#9662; ]</button><button class="tab" id="npLayout" title="Arrange the panels: move them anywhere, add and remove them">[ LAYOUT ]</button></div></div>
         <div class="npwrap" id="npBody"></div>
       </div>
 
@@ -76,6 +76,14 @@
           <button class="cmd" id="libToTagger" hidden>[ SEND TO TAGGER ]</button>
           <button class="cmd" id="libPlay">[ PLAY NOW ]</button>
           <button class="cmd hot" id="libQueue">[ ADD TO QUEUE ]</button>
+        </div>
+        <!-- albums picked in the grid (ctrl- or shift-click, or a box dragged around them) -->
+        <div class="pfoot" id="libAlbBar" hidden><span class="info" id="libAlbInfo"></span>
+          <button class="cmd" id="libAlbClear">[ CLEAR ]</button>
+          <button class="cmd" id="libAlbShuffle">[ SHUFFLE ]</button>
+          <button class="cmd" id="libAlbNext">[ PLAY NEXT ]</button>
+          <button class="cmd" id="libAlbQueue">[ ADD TO QUEUE ]</button>
+          <button class="cmd hot" id="libAlbPlay">[ PLAY ]</button>
         </div>
       </div>
 
@@ -141,8 +149,7 @@
           <div class="opt"><div class="k">MUSIC FOLDERS<small>Everything in these folders shows up in your library.</small></div><div class="folders">
             <div id="optFolders"></div>
             <div class="seg2" style="margin-top:6px"><button class="cmd" id="optAddFolder">[ ADD FOLDER ]</button><button class="cmd" id="optRescan">[ RESCAN LIBRARY ]</button></div></div></div>
-          <div class="opt"><div class="k">NOW PLAYING DISPLAY<small>What the big panel on the NOW PLAYING screen shows.</small></div><div class="seg2" id="optNp"><button class="cmd" data-np="art">[ ALBUM ART ]</button><button class="cmd" data-np="scope">[ OSCILLOSCOPE ]</button><button class="cmd" data-np="aperture">[ APERTURE ]</button><button class="cmd" data-np="cassette">[ CASSETTE ]</button></div></div>
-          <div class="opt"><div class="k">UNDER THE SONG<small>What shows under the song on the NOW PLAYING screen.</small></div><div class="seg2" id="optUnder"><button class="cmd" data-under="next">[ UP NEXT ]</button><button class="cmd" data-under="lyrics">[ LYRICS ]</button></div></div>
+          <div class="opt"><div class="k">NOW PLAYING<small>Album art, oscilloscope, aperture, cassette, song info, lyrics and up next are panels you arrange yourself, as many as you like next to each other. [ LAYOUT ] on the NOW PLAYING screen, or right-click a panel there.</small></div><div class="seg2"><button class="cmd" id="optNpArrange">[ ARRANGE NOW PLAYING ]</button></div></div>
           <div class="opt"><div class="k">LYRICS<small>Lyrics saved in the file always come first. Downloads need internet, and they're kept so they show offline next time.</small></div><div class="seg2" id="optLyr"><button class="cmd" data-lyr="1">[ DOWNLOAD THE MISSING ONES ]</button><button class="cmd" data-lyr="0">[ ONLY FROM THE FILE ]</button></div></div>
           <div class="opt"><div class="k">CROSSFADE<small>Fades one song into the next, except where you say not to.</small></div><div class="xf">
             <div class="slider"><div class="track" id="optFade"><div class="fill"></div><div class="knob"></div></div><span id="optFadeNum"></span></div>

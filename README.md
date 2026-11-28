@@ -64,6 +64,8 @@ Clicking a song selects just that one (click it again to let go of it). Ctrl-cli
 
 **[ ADD TO QUEUE ]** and **[ PLAY NOW ]** work on whatever you've ticked, or on the whole list if you haven't ticked anything. With one song selected, the bar at the bottom tells you how many times you've played it, when you last did, and how long you've listened to it in total.
 
+In the **[ GRID ]** of albums you can pick several at once: shift-click or ctrl-click albums (again to let one go), or drag a box around them (hold shift or ctrl to add to the ones you have). A bar at the bottom shows how many songs that is and how long they last, with **[ PLAY ]**, **[ SHUFFLE ]**, **[ PLAY NEXT ]** and **[ ADD TO QUEUE ]**, and right-clicking one of them gives you the menu for all of them. **Ctrl+A** picks every album on the screen, and **Esc** or a click on an empty spot lets go of them. A plain click still opens an album.
+
 Right-click a song or an album cover for everything else: play now, play next, add to the queue or a playlist, go to the album, statistics, and viewing or editing its tags.
 
 ### Looking at tags
@@ -90,16 +92,18 @@ If you turn on **AUTO PLAYLISTS** in the options, three more show up that sort t
 
 ### Now playing
 
-There are four looks to pick from in the options, under **NOW PLAYING DISPLAY**:
+Now Playing is made of panels you arrange yourself: **ALBUM ART**, **OSCILLOSCOPE**, **APERTURE**, **CASSETTE**, **SONG INFO**, **LYRICS** and **UP NEXT**. Put them next to each other or on top of each other, as many as you like (each one once) and at any size, like the cover, the oscilloscope and the lyrics side by side. Everything grows with its panel, so a big screen gets a big cover.
 
-- **ALBUM ART:** the cover. Click it and a record slides out and spins while the song plays. Click again to put it away.
+Drag the line between two panels to give one more room and the other less, any time (double-click a line to share the room evenly). Click **[ LAYOUT ]** in the title bar to move them around: pick a panel up and drop it on any side of another one, or along an edge of the whole screen, and a box shows where it will go before you let go. Dropping it in the middle of another panel swaps the two. The panels that aren't on the screen wait in the title bar to be dragged in (or clicked: they go along the right edge), each panel's name is a menu for showing something else there, and **✕** takes one away. **[ READY-MADE ]** has the four classic displays (album art, oscilloscope, aperture and cassette, laid out like they always were: click one for UP NEXT under the song, or pick the lyrics from its little menu) and a couple of mixed layouts (**✕** throws one away, **BRING BACK THE READY-MADE ONES** puts them back). **SAVE THIS LAYOUT...** keeps the one on the screen under a name of your own, in the same menu, and **✕** deletes it again. Right-clicking a panel does all of that too, without going into LAYOUT.
+
+- **ALBUM ART:** the cover. Click it and a record slides out and spins while the song plays. Grab the record and turn it to wind through the song. Click the cover again to put the record away.
 - **OSCILLOSCOPE:** the sound wave, like an old lab monitor.
-- **APERTURE:** the logo's 8 blades push out and back together with the bass, like a speaker.
-- **CASSETTE:** a tape deck. The song's cover and name go on the cassette's label, the reels turn and the tape winds across as the song plays, and they whizz for a second when the next song comes on. On the sides there's a VU meter for each channel (with a red **PEAK** light for the loudest hits), a tape counter, and PLAY / PAUSE lights.
+- **APERTURE:** the logo's 8 blades push out with the music like a speaker: all of them together on the kick, and each one with its own part of the sound, while the whole aperture slowly turns. It moves just as much on loud songs as on quiet ones.
+- **CASSETTE:** a tape deck. The song's cover and name go on the cassette's label, and the reels turn and the tape winds across as the song plays. Skip a song, jump somewhere in it or click **REW** / **F.FWD**, and the reels spin and the tape winds over there with the **REW** or **F.FWD** lamp lit. Grab a reel and turn it to wind the tape yourself. On the sides there's a VU meter for each channel (with a red **PEAK** light for the loudest hits), a tape counter, and the transport lamps, which are buttons too: **PLAY**, **PAUSE**, and **REW** / **F.FWD** for 10 seconds back or forward. In a narrow panel only the cassette itself shows.
 
 Pausing freezes the record, the reels and everything else right where they are. When the song changes, the old title backspaces away and the new one types itself in, like on a terminal.
 
-Under the song you get either **UP NEXT** or the **LYRICS** (pick which one under **UNDER THE SONG** in the options). If the lyrics have timings, the line being sung lights up and they scroll along with the song, and you can click a line to jump there. Lyrics saved in the song's file always come first. If there aren't any, they get downloaded from LRCLIB and kept, so they still show up next time you're offline. If you'd rather it never went online for lyrics, set **LYRICS** to **[ ONLY FROM THE FILE ]**. Downloaded lyrics have a **[ SAVE TO FILE ]** button too, which writes them into the song itself so your phone's music app shows them as well.
+In the **LYRICS** panel, if the lyrics have timings, the line being sung lights up and they scroll along with the song, and you can click a line to jump there. Lyrics saved in the song's file always come first. If there aren't any, they get downloaded from LRCLIB and kept, so they still show up next time you're offline. If you'd rather it never went online for lyrics, set **LYRICS** to **[ ONLY FROM THE FILE ]**. Downloaded lyrics have a **[ SAVE TO FILE ]** button too, which writes them into the song itself so your phone's music app shows them as well.
 
 ### Controls
 
@@ -130,7 +134,7 @@ Listening time is counted from version 2.0.0 on. Play counts from before that ca
 Everything's under **⚙ OPTIONS** at the bottom of the side menu:
 
 - **Music folders** and **[ RESCAN LIBRARY ]**.
-- **Now playing display** and **Under the song**, explained above.
+- **Now playing:** **[ ARRANGE NOW PLAYING ]** takes you straight to arranging its panels (explained above).
 - **Lyrics:** download the missing ones, or only use what's in the file.
 - **Crossfade:** fades one song into the next, anywhere from 0 to 12 seconds. Some songs are made to run straight into each other though, so you can tick **NO FADE BETWEEN SONGS OF AN ALBUM THAT PLAY IN ORDER**, or use **[ + ADD EXCEPTION ]** for any two songs that should always go straight from one to the other (like Parabol → Parabola). Those play back to back with no fade and no gap. With crossfade off, every song goes straight into the next one with no gap at all.
 - **Same loudness:** quiet and loud songs play at about the same volume, so you're not reaching for the volume between songs from different places. Every song gets measured the first time it plays (the next one in the queue gets measured while the current one plays), and a song is never turned up so far that it would crackle.

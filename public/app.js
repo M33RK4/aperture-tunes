@@ -264,8 +264,6 @@ function applyLayout() {
   document.body.classList.toggle('truecolor', profile.tint === false);
   $$('#optTint [data-tint]').forEach((b) => b.classList.toggle('on', (b.dataset.tint === '1') === (profile.tint !== false)));
   $$('#optClosing [data-close]').forEach((b) => b.classList.toggle('on', b.dataset.close === (profile.closeMode || 'quit')));
-  $$('#optNp [data-np]').forEach((b) => b.classList.toggle('on', b.dataset.np === (profile.npMode || 'art')));
-  $$('#optUnder [data-under]').forEach((b) => b.classList.toggle('on', b.dataset.under === (profile.npUnder || 'next')));
   $$('#optLyr [data-lyr]').forEach((b) => b.classList.toggle('on', (b.dataset.lyr === '1') === (profile.lyricsDl !== false)));
   $$('#optMouse [data-mouse]').forEach((b) => b.classList.toggle('on', +b.dataset.mouse === (profile.hideMouse ?? 3)));
   // on/off switches: [element, its data key, whether it's on]
@@ -305,11 +303,8 @@ $$('#optTint [data-tint]').forEach((b) => b.addEventListener('click', () => {
   saveProfile({ tint: b.dataset.tint === '1' });
   applyLayout();
 }));
-$$('#optNp [data-np]').forEach((b) => b.addEventListener('click', () => {
-  saveProfile({ npMode: b.dataset.np });
-  NP.mode = b.dataset.np;
-  applyLayout();
-}));
+// NOW PLAYING: its panels are arranged right on its own screen
+$('#optNpArrange').addEventListener('click', () => npEdit(true));
 $$('#optClosing [data-close]').forEach((b) => b.addEventListener('click', () => {
   saveProfile({ closeMode: b.dataset.close });
   applyLayout();
@@ -321,11 +316,6 @@ const fadeSlider = makeSlider($('#optFade'), (v, done) => {
   $('#optFadeNum').textContent = sec ? `${sec} SEC` : 'OFF';
   if (done) saveProfile({ crossfade: sec });
 });
-$$('#optUnder [data-under]').forEach((b) => b.addEventListener('click', () => {
-  saveProfile({ npUnder: b.dataset.under });
-  applyLayout();
-  if (view === 'np') renderNp();
-}));
 $$('#optLyr [data-lyr]').forEach((b) => b.addEventListener('click', () => {
   saveProfile({ lyricsDl: b.dataset.lyr === '1' });
   applyLayout();

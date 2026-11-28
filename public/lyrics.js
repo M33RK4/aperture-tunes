@@ -100,8 +100,10 @@ function drawLyrics() {
     el.classList.toggle('past', j < i);
     el.classList.toggle('now', j === i);
   });
+  // the line being sung sits a third of the way down. before the first one it's the first one that waits there, out of
+  // the fade at the top, where it's easy to click to skip the intro
   const cur = list.children[Math.max(0, i)];
-  const y = i < 0 ? 0 : Math.max(0, cur.offsetTop - h * 0.35);
+  const y = cur.offsetTop - h * 0.35;
   list.style.transform = `translateY(${-y}px)`;
 }
 
