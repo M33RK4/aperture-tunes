@@ -86,7 +86,7 @@ If you'd rather have it done for you, **[ AUTO-TAG ]** under the cover sends the
 
 ### Queue and playlists
 
-**QUEUE** shows what's coming up. Drag **≡** to reorder, **✕** to take a song out, and double-click to jump to it. **[ SAVE AS PLAYLIST ]** turns the queue into a playlist, and your playlists show up in the side menu. Playing a playlist replaces the queue and starts straight away. You can rename, delete and reorder them.
+**QUEUE** shows what's coming up. Drag a song (or its **≡**) up or down to move it: the songs around it slide out of the way to make room, and the list scrolls by itself near the top or bottom. **✕** takes a song out, and double-click jumps to it. **[ SAVE AS PLAYLIST ]** turns the queue into a playlist, and your playlists show up in the side menu. Playing a playlist replaces the queue and starts straight away. You can rename, delete and reorder them.
 
 If you turn on **AUTO PLAYLISTS** in the options, three more show up that sort themselves out: **MOST PLAYED** (your top 50), **RECENTLY ADDED** (new songs from the last 30 days) and **NOT PLAYED LATELY** (songs you used to play but haven't in 6 weeks). They update on their own, and **[ SAVE AS PLAYLIST ]** keeps a copy of one as a normal playlist.
 
@@ -127,6 +127,8 @@ Right-click a song or album and pick **VIEW STATISTICS** for its own numbers: pl
 
 **MONTHLY REPORTS** writes up a month of your listening like an Aperture test review: your hours (and how that compares to the month before), songs played, songs you played for the first time, your biggest day, your top songs and favourites, when in the day you listen, and a few dry remarks about all of it. When a new month starts, the app tells you last month's report is ready.
 
+**WRAPPED** plays a month or a year of your listening back to you as a short animated show: how many minutes you listened, your number one song and your top five, the artist you couldn't leave alone, your top album and genre, when in the day you listen, your longest streak and biggest day, and what kind of test subject all that makes you. The slides move on by themselves. Click (or **→**) for the next one, click the left side (or **←**) to go back, hold the mouse down to pause, and **Esc** closes it. The last slide sums it all up and can play your top songs. Every month and year you've listened in gets its own card, and the app tells you when last month's Wrapped is ready (and in December, this year's).
+
 Listening time is counted from version 2.0.0 on. Play counts from before that carried over.
 
 ### Options
@@ -140,6 +142,7 @@ Everything's under **⚙ OPTIONS** at the bottom of the side menu:
 - **Same loudness:** quiet and loud songs play at about the same volume, so you're not reaching for the volume between songs from different places. Every song gets measured the first time it plays (the next one in the queue gets measured while the current one plays), and a song is never turned up so far that it would crackle.
 - **When closing the window:** quit, keep playing in the **tray** by the clock, or switch to a **mini player** you can drag anywhere. It stays on top of other windows unless you unpin it.
 - **Screen colour:** amber like the old lab terminals, or blue like the other portal (it's the actual blue portal colour from the game).
+- **Screen effects:** **FULL**, or **LIGHTER** if the app is working your graphics card harder than you'd like (it shows up as GPU in Task Manager). Lighter keeps the scanlines, the HUD and the turning record, but draws them in a way that takes a lot less work: the rolling glow looks a little different and the HUD moves a bit less smoothly.
 - **Cover art colours:** tinted to match the screen, or their original colours. Hovering over a cover always shows its real colours.
 - **Window buttons:** on the left or the right. The clock and logo swap sides with them.
 - **Hide the mouse:** the pointer disappears after 3, 5 or 10 seconds of not moving over the app (or never), and comes back as soon as you move it.
@@ -160,6 +163,8 @@ Here's what it fixes:
 - **File name:** renames the file to just the song title, so `01. Artist - Song (Official Video) [320kbps].mp3` becomes `Song.mp3`.
 - **Artist:** only tags the **main artist**, so songs with features don't end up scattered all over your music app. "Calvin Harris, Dua Lipa" gets tagged as just Calvin Harris.
 
+And what it leaves alone: lyrics, composer and anything else it doesn't fix stay in the file (old comments and website links that download sites stamp in do get removed). If a match has no year or genre (MusicBrainz has no genres), the song keeps the one it already had, and if a cover fails to download, the old cover stays.
+
 How to use it:
 
 1. **Add some songs.** Drop `.mp3`, `.flac` or `.m4a` files anywhere on the window, or click **CLICK TO BROWSE** to open the built-in **File Access Terminal**:
@@ -168,13 +173,13 @@ How to use it:
    - **[ ADD WHOLE FOLDER ]** loads every song in the folder. Tick **INCLUDE SUBFOLDERS** to dig into the folders inside it as well.
    - Drag the line between the side list and the files to make the side list wider or narrower.
    - Then hit **[ LOAD ]**. It remembers the last folder you were in.
-2. **Click [ SCAN ].** It looks up each song at about 20 songs a minute (the music databases limit how fast it can ask).
+2. **Click [ SCAN ].** It looks up each song at about 20 songs a minute (the music databases limit how fast it can ask). The album already in a song's tags, and a track number at the start of its file name, help it pick the right version of an album.
 3. **Check the results.** Every song shows what it matched and how sure it is (`|||||||||. 94%`).
    - **[ EDIT ]** on a song lets you pick a different match, change any field, or search again with your own text, like `Artist - Song`.
    - Untick a song to leave it out.
    - **VERIFY** means it wasn't completely sure, so give that one a look.
 4. **Click [ APPLY ], then [ SAVE ]** and pick one:
-   - **Overwrite originals** puts the tagged songs back where they came from, renamed to the clean title. The old files get replaced and **can't be brought back**, so it asks first. Only songs you picked in the file browser can be overwritten, not ones you dragged in. Your playlists and queue follow the renamed files.
+   - **Overwrite originals** puts the tagged songs back where they came from, renamed to the clean title. A copy of every original is kept first, so **[ UNDO LAST SAVE ]** can put them all back. It only keeps the last overwrite: the next one replaces it. Only songs you picked in the file browser can be overwritten, not ones you dragged in. Your playlists and queue follow the renamed files (and follow them back on undo).
    - **New folder:** pick a spot in the same file browser and click **[ SAVE HERE ]**. It makes a folder for each album right there, named after the album. If that album already has a folder, the songs go into it and nothing gets replaced. Your originals stay untouched.
 
 Two options at the bottom of the song list:

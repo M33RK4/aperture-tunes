@@ -428,7 +428,7 @@ $('#albSelQueue').addEventListener('click', () => {
 // ---- queue ----
 function qRow(it, i, { now = false, done = false, drag = true } = {}) {
   const s = libSong(it.path) || fallbackSong(it.path);
-  return `<div class="qrow ${now ? 'now' : ''} ${done ? 'done' : ''} ${s.missing ? 'missing' : ''}" data-i="${i}" data-u="${it.u ?? ''}" ${drag ? 'draggable="true"' : ''}>
+  return `<div class="qrow ${now ? 'now' : ''} ${done ? 'done' : ''} ${s.missing ? 'missing' : ''}" data-i="${i}" data-u="${it.u ?? ''}" ${drag ? 'data-drag="1"' : ''}>
     <span class="grip" title="Drag to reorder">&#8801;</span><span class="num">${now ? '&#9654;' : i + 1}</span>${artImg(s)}
     <span class="t" title="${esc(songTitle(s))}">${esc(songTitle(s))}${s.missing ? ' <em>(missing)</em>' : ''}</span><span class="d">${esc(s.artist || '')}</span>
     <span class="d r">${fmtTime(s.duration)}</span><button class="x" title="Remove">&#x2715;</button></div>`;
@@ -436,7 +436,7 @@ function qRow(it, i, { now = false, done = false, drag = true } = {}) {
 function renderQueue() {
   const curIdx = P.queue.findIndex((q) => q.u === P.cur);
   $('#nQueue').textContent = P.queue.length || '';
-  if (view !== 'queue') return;
+  if (view !== 'queue' || dragBusy($('#queueList'))) return;
   const songs = P.queue.map((q) => libSong(q.path));
   $('#queueCount').textContent = P.queue.length ? `${plural(P.queue.length, 'SONG').toUpperCase()} // ${totalTime(songs)}${P.shuffle ? ' // SHUFFLE ON' : ''}` : '';
   $('#queueList').innerHTML = P.queue.map((q, i) => qRow(q, i, { now: q.u === P.cur, done: !P.shuffle && curIdx >= 0 && i < curIdx })).join('')
@@ -444,40 +444,96 @@ function renderQueue() {
   $('#queueSave').disabled = !P.queue.length;
   $('#queueClear').disabled = !P.queue.length;
 }
-// drag a row onto another to move it there. used by the queue and playlists
-function wireDragList(container, onMove) {
-  let from = -1;
-  container.addEventListener('dragstart', (e) => {
-    const row = e.target.closest('.qrow[draggable]');
-    if (!row) return;
-    from = +row.dataset.i;
-    e.dataTransfer.effectAllowed = 'move';
-    e.dataTransfer.setData('text/plain', String(from));
-    row.classList.add('lifted');
+// hold a row and move it somewhere else in the list. the row follows the mouse and the others slide out of its way
+// to make room where it'd land. used by the queue and playlists
+function wireDragList(container, onMove, redraw) {
+  let d = null, noClick = false;
+  // the art in a row would start the browser's own picture drag: not that
+  container.addEventListener('dragstart', (e) => { if (e.target.closest('.qrow[data-drag]')) e.preventDefault(); });
+  container.addEventListener('pointerdown', (e) => {
+    const row = e.target.closest('.qrow[data-drag]');
+    if (!row || e.button !== 0 || e.target.closest('button') || d) return;
+    d = { row, from: +row.dataset.i, y0: e.clientY, s0: container.scrollTop, on: false, id: e.pointerId };
+    document.addEventListener('pointermove', move);
+    document.addEventListener('pointerup', up);
+    document.addEventListener('pointercancel', up);
   });
-  container.addEventListener('dragover', (e) => {
-    const row = e.target.closest('.qrow');
-    if (from < 0 || !row) return;
+  function start() {
+    d.rows = [...container.querySelectorAll('.qrow[data-i]')];
+    d.pitch = d.rows.length > 1 ? d.rows[1].offsetTop - d.rows[0].offsetTop : d.row.offsetHeight;
+    d.to = d.from;
+    d.on = true;
+    container.classList.add('sorting');
+    d.row.classList.add('lift');
+    getSelection()?.removeAllRanges();
+    d.tick = requestAnimationFrame(scroll);
+  }
+  function place() {
+    const dy = d.y - d.y0 + (container.scrollTop - d.s0);
+    // the row can't go above the first one or below the last one
+    const lo = -d.from * d.pitch, hi = (d.rows.length - 1 - d.from) * d.pitch;
+    const y = clamp(dy, lo, hi);
+    d.row.style.transform = `translateY(${y}px)`;
+    const to = clamp(Math.round(d.from + y / d.pitch), 0, d.rows.length - 1);
+    if (to === d.to) return;
+    d.to = to;
+    d.rows.forEach((r, i) => {
+      if (r === d.row) return;
+      const shift = d.from < to && i > d.from && i <= to ? -d.pitch : to < d.from && i >= to && i < d.from ? d.pitch : 0;
+      r.style.transform = shift ? `translateY(${shift}px)` : '';
+    });
+  }
+  // near the top or bottom edge the list scrolls by itself, faster the closer you get
+  function scroll() {
+    if (!d?.on) return;
+    const r = container.getBoundingClientRect(), edge = Math.min(48, r.height / 4);
+    const v = d.y < r.top + edge ? -(r.top + edge - d.y) : d.y > r.bottom - edge ? d.y - (r.bottom - edge) : 0;
+    if (v) { container.scrollTop += Math.sign(v) * Math.min(18, Math.ceil(Math.abs(v) / 3)); place(); }
+    d.tick = requestAnimationFrame(scroll);
+  }
+  function move(e) {
+    if (!d || e.pointerId !== d.id) return;
+    d.y = e.clientY;
+    if (!d.on) {
+      if (Math.abs(e.clientY - d.y0) < 5) return;
+      start();
+    }
     e.preventDefault();
-    e.stopPropagation();
-    $$('.qrow.drag', container).forEach((r) => r !== row && r.classList.remove('drag'));
-    row.classList.add('drag');
-  });
-  container.addEventListener('drop', (e) => {
-    const row = e.target.closest('.qrow');
-    if (from < 0 || !row) return;
-    e.preventDefault();
-    e.stopPropagation();
-    const to = +row.dataset.i;
-    if (to !== from) onMove(from, to);
-    from = -1;
-  });
-  container.addEventListener('dragend', () => {
-    from = -1;
-    $$('.qrow.drag, .qrow.lifted', container).forEach((r) => r.classList.remove('drag', 'lifted'));
-  });
+    place();
+  }
+  function up(e) {
+    if (!d || e.pointerId !== d.id) return;
+    document.removeEventListener('pointermove', move);
+    document.removeEventListener('pointerup', up);
+    document.removeEventListener('pointercancel', up);
+    const g = d;
+    d = null;
+    if (!g.on) return;
+    cancelAnimationFrame(g.tick);
+    // a click right after letting go doesn't count
+    noClick = true;
+    setTimeout(() => (noClick = false), 0);
+    // the row glides into its new place, then the list is drawn again in the new order
+    g.row.classList.add('land');
+    g.row.style.transform = `translateY(${(g.to - g.from) * g.pitch}px)`;
+    setTimeout(() => {
+      container.classList.remove('sorting');
+      const later = container.dataset.later;
+      delete container.dataset.later;
+      if (g.to !== g.from) onMove(g.from, g.to);
+      else if (later) redraw();
+      else g.rows.forEach((r) => { r.style.transform = ''; r.classList.remove('lift', 'land'); });
+    }, 170);
+  }
+  container.addEventListener('click', (e) => { if (noClick) { e.stopPropagation(); e.preventDefault(); } }, true);
 }
-wireDragList($('#queueList'), (from, to) => moveInQueue(from, to));
+// while a row is being dragged its list isn't drawn again (that would drop the row): it waits until it's let go
+function dragBusy(container) {
+  if (!container.classList.contains('sorting')) return false;
+  container.dataset.later = '1';
+  return true;
+}
+wireDragList($('#queueList'), (from, to) => moveInQueue(from, to), () => renderQueue());
 $('#queueList').addEventListener('click', (e) => {
   const x = e.target.closest('.x');
   if (x) removeFromQueue(+x.closest('.qrow').dataset.u);
@@ -543,6 +599,7 @@ $('#navPl').addEventListener('click', (e) => {
   showView('pl');
 });
 function renderPl() {
+  if (dragBusy($('#plSongs'))) return;
   const list = playlists();
   const pl = curPl();
   PLV.id = pl?.id || null;
@@ -580,7 +637,7 @@ wireDragList($('#plSongs'), (from, to) => {
   paths.splice(to, 0, p);
   updatePl(pl.id, { paths });
   renderPl();
-});
+}, () => renderPl());
 $('#plSongs').addEventListener('click', (e) => {
   const x = e.target.closest('.x');
   if (!x) return;

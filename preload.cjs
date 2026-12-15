@@ -6,7 +6,8 @@ contextBridge.exposeInMainWorld('aperture', {
   getProfile: () => ipcRenderer.invoke('profile-get'),
   setProfile: (patch) => ipcRenderer.invoke('profile-set', patch),
   getStats: () => ipcRenderer.invoke('stats-get'),
-  setStats: (data) => ipcRenderer.send('stats-set', data),
+  saveStats: (base, data) => ipcRenderer.invoke('stats-save', base, data),
+  setStats: (base, data) => ipcRenderer.send('stats-set', base, data),
   win: (action) => ipcRenderer.send('win', action),
   // player <-> mini player / tray
   sendState: (state) => ipcRenderer.send('np-state', state),

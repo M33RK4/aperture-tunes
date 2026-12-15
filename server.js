@@ -193,6 +193,7 @@ app.post('/api/upload', upload.array('files'), (req, res) => {
   res.json(added);
 });
 
+// -> { query, candidates, existing }: existing is what's in the file now, so a match with no year or genre can keep the file's own
 app.post('/api/identify/:id', async (req, res) => {
   const f = files.get(req.params.id);
   if (!f) return res.status(404).json({ error: 'File not found' });
@@ -204,17 +205,17 @@ app.post('/api/identify/:id', async (req, res) => {
       const query = { title: t.title, rawTitle: t.title, artist: t.artist, durationMs: existing.durationMs };
       const { candidates, albumIds } = await identify(query);
       Object.assign(f, { query, albumIds });
-      return res.json({ query, candidates });
+      return res.json({ query, candidates, existing });
     }
     const fromName = parseFilename(f.name);
     // use the tags already in the file if there are any, cleaned up the same way as filenames
     const rawTitle = existing.title || fromName.title;
     const title = existing.title ? cleanTitle(existing.title) : fromName.title;
     const artist = existing.artist ? existing.artist : fromName.artist;
-    const query = { title, rawTitle, artist, album: existing.album, durationMs: existing.durationMs };
+    const query = { title, rawTitle, artist, album: existing.album, trackNumber: existing.trackNumber || fromName.track, durationMs: existing.durationMs };
     const { candidates, albumIds } = await identify(query);
     Object.assign(f, { query, albumIds });
-    res.json({ query, candidates });
+    res.json({ query, candidates, existing });
   } catch (e) {
     res.status(502).json({ error: e.message });
   }
@@ -238,6 +239,8 @@ app.post('/api/apply', async (req, res) => {
   const { items, options = {} } = req.body;
   fs.rmSync(OUTPUT, { recursive: true, force: true });
   fs.mkdirSync(OUTPUT, { recursive: true });
+  // songs left out this time mustn't keep pointing at last time's output (another song can get that name now)
+  for (const f of files.values()) delete f.out;
   const used = new Set();
   const coverCache = new Map();
   const results = [];
@@ -264,7 +267,8 @@ app.post('/api/apply', async (req, res) => {
       fs.mkdirSync(path.join(OUTPUT, album), { recursive: true });
       const dest = path.join(OUTPUT, album, name);
       fs.copyFileSync(f.path, dest);
-      f.out = { dest, name };
+      // clean: the name without the (2) that only keeps it apart from the others in OUTPUT
+      f.out = { dest, name, clean: base + f.ext };
 
       let cover = null;
       if (item.coverUrl) {
@@ -307,32 +311,121 @@ app.post('/api/save', (req, res) => {
       return res.json({ path: dir, albums });
     }
     if (mode === 'overwrite') {
-      let written = 0, skipped = 0;
-      const moves = []; // so the player can fix playlists and the queue when a file gets renamed
+      let written = 0, skipped = 0, already = 0;
+      const todo = [];
       for (const f of files.values()) {
+        // already saved over its original: doing it again would back up the tagged copy instead of the real original
+        if (f.out?.saved) { already++; continue; }
         if (!f.out || !fs.existsSync(f.out.dest)) continue;
         if (isUpload(f) || !fs.existsSync(f.path)) { skipped++; continue; }
-        const folder = path.dirname(f.path);
-        const ext = path.extname(f.out.name);
-        const base = f.out.name.slice(0, -ext.length);
-        let target = path.join(folder, f.out.name);
-        // don't clobber a different song that already has this name
-        for (let n = 2; target.toLowerCase() !== f.path.toLowerCase() && fs.existsSync(target); n++) target = path.join(folder, `${base} (${n})${ext}`);
-        fs.copyFileSync(f.out.dest, target);
-        if (target.toLowerCase() !== f.path.toLowerCase()) {
-          fs.unlinkSync(f.path);
-          moves.push({ from: f.path, to: target });
-        }
-        f.path = target;
-        f.name = path.basename(target);
-        written++;
+        todo.push(f);
       }
-      return res.json({ written, skipped, moves });
+      if (!todo.length) return res.json({ written, skipped, already, moves: [] });
+      // a copy of every original goes aside first, so [ UNDO LAST SAVE ] can put them back. it replaces the
+      // backup of the save before. if the copies can't be made, nothing gets touched
+      const backup = { when: Date.now(), files: [] };
+      try {
+        fs.rmSync(backupDir(), { recursive: true, force: true });
+        fs.mkdirSync(path.join(backupDir(), 'files'), { recursive: true });
+        todo.forEach((f, i) => {
+          const copy = path.join(backupDir(), 'files', `${i}${path.extname(f.path)}`);
+          fs.copyFileSync(f.path, copy);
+          backup.files.push({ original: f.path, copy, written: null });
+        });
+      } catch (e) {
+        fs.rmSync(backupDir(), { recursive: true, force: true });
+        return res.status(500).json({ error: `Couldn't back up the originals first (${e.message}), so nothing was changed` });
+      }
+      const moves = []; // so the player can fix playlists and the queue when a file gets renamed
+      try {
+        todo.forEach((f, i) => {
+          const folder = path.dirname(f.path);
+          const clean = f.out.clean || f.out.name;
+          const ext = path.extname(clean);
+          const base = clean.slice(0, -ext.length);
+          let target = path.join(folder, clean);
+          // don't clobber a different song that already has this name
+          for (let n = 2; target.toLowerCase() !== f.path.toLowerCase() && fs.existsSync(target); n++) target = path.join(folder, `${base} (${n})${ext}`);
+          fs.copyFileSync(f.out.dest, target);
+          backup.files[i].written = target;
+          if (target.toLowerCase() !== f.path.toLowerCase()) {
+            fs.unlinkSync(f.path);
+            moves.push({ from: f.path, to: target });
+          }
+          f.path = target;
+          f.name = path.basename(target);
+          f.out.saved = true;
+          written++;
+        });
+      } finally {
+        // written down even if something failed halfway, so what did get saved can still be undone
+        fs.writeFileSync(backupFile(), JSON.stringify(backup));
+      }
+      return res.json({ written, skipped, already, moves, backup: { when: backup.when, count: backup.files.length } });
     }
     res.status(400).json({ error: 'Unknown save mode' });
   } catch (e) {
     res.status(500).json({ error: e.message });
   }
+});
+
+// ---- UNDO LAST SAVE: the originals from the last overwrite, kept in the app's data folder ----
+let dataDir = path.join(os.tmpdir(), 'aperture-tunes-data');
+const backupDir = () => path.join(dataDir, 'tagger-backup');
+const backupFile = () => path.join(backupDir(), 'backup.json');
+function readBackup() {
+  try {
+    const b = JSON.parse(fs.readFileSync(backupFile(), 'utf8'));
+    return b.files?.length ? b : null;
+  } catch {
+    return null;
+  }
+}
+app.get('/api/undo', (req, res) => {
+  const b = readBackup();
+  res.json(b ? { when: b.when, count: b.files.length } : null);
+});
+// puts every original back where it was, and takes away the renamed tagged copies
+app.post('/api/undo', (req, res) => {
+  const b = readBackup();
+  if (!b) return res.status(400).json({ error: 'There is no save to undo' });
+  let restored = 0;
+  const failed = [], left = [], moves = [];
+  // every original goes back first. only then do the renamed tagged copies go, and never one that sits where an
+  // original was: one song's new name can be another song's old one ("Y.mp3" renamed away, then "X.mp3" saved as "Y.mp3")
+  const done = [];
+  for (const e of b.files) {
+    try {
+      fs.copyFileSync(e.copy, e.original);
+      done.push(e);
+      restored++;
+    } catch (err) {
+      failed.push({ name: path.basename(e.original), error: err.message });
+      left.push(e);
+    }
+  }
+  const originals = new Set(b.files.map((e) => e.original.toLowerCase()));
+  for (const e of done) {
+    if (!e.written || e.written.toLowerCase() === e.original.toLowerCase()) continue;
+    moves.push({ from: e.written, to: e.original });
+    if (originals.has(e.written.toLowerCase())) continue;
+    try {
+      fs.rmSync(e.written, { force: true });
+    } catch {
+      // the original is back either way, a tagged copy left over is no harm
+    }
+  }
+  // the tagger's list follows the files back too, and they can be saved over again
+  const back = new Set(b.files.filter((e) => !left.includes(e)).map((e) => e.original.toLowerCase()));
+  for (const f of files.values()) {
+    const mv = moves.find((m) => m.from.toLowerCase() === f.path.toLowerCase());
+    if (mv) Object.assign(f, { path: mv.to, name: path.basename(mv.to) });
+    if (f.out && back.has(f.path.toLowerCase())) f.out.saved = false;
+  }
+  // whatever couldn't be put back stays in the backup, so it can be tried again
+  if (left.length) fs.writeFileSync(backupFile(), JSON.stringify({ ...b, files: left }));
+  else fs.rmSync(backupDir(), { recursive: true, force: true });
+  res.json({ restored, failed, moves });
 });
 
 app.post('/api/reset', (req, res) => {
@@ -346,6 +439,7 @@ app.post('/api/reset', (req, res) => {
 export function startServer(port = 0, { giveKeyToPage = false } = {}) {
   handOutKey = giveKeyToPage;
   const data = process.env.APERTURE_DATA || path.join(os.tmpdir(), 'aperture-tunes-data');
+  dataDir = data;
   initLibrary(data);
   initLyrics(data);
   initLoudness(data);

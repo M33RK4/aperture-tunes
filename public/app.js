@@ -267,9 +267,10 @@ function applyLayout() {
   $$('#optLyr [data-lyr]').forEach((b) => b.classList.toggle('on', (b.dataset.lyr === '1') === (profile.lyricsDl !== false)));
   $$('#optMouse [data-mouse]').forEach((b) => b.classList.toggle('on', +b.dataset.mouse === (profile.hideMouse ?? 3)));
   // on/off switches: [element, its data key, whether it's on]
-  for (const [sel, key, on] of [['#optLoud', 'loud', profile.sameLoudness !== false], ['#optSleep', 'sleep', !!profile.sleepBtn], ['#optAuto', 'auto', !!profile.autoPl], ['#optBoot', 'boot', profile.bootScreen !== false], ['#optUpd', 'upd', profile.updCheck !== false]]) {
+  for (const [sel, key, on] of [['#optLoud', 'loud', profile.sameLoudness !== false], ['#optSleep', 'sleep', !!profile.sleepBtn], ['#optAuto', 'auto', !!profile.autoPl], ['#optBoot', 'boot', profile.bootScreen !== false], ['#optUpd', 'upd', profile.updCheck !== false], ['#optFx', 'fx', !!profile.lightFx]]) {
     $$(`${sel} [data-${key}]`).forEach((b) => b.classList.toggle('on', (b.dataset[key] === '1') === on));
   }
+  document.documentElement.classList.toggle('lightfx', !!profile.lightFx);
   if (profile.sideWidth) $('.fb-side').style.width = `${profile.sideWidth}px`;
   const fade = profile.crossfade || 0;
   fadeSlider.set(fade / 12);
@@ -339,6 +340,7 @@ const SWITCHES = {
   auto: ['autoPl', () => renderPlNav()],
   boot: ['bootScreen', () => {}],
   upd: ['updCheck', () => checkForUpdate()],
+  fx: ['lightFx', () => sendMini()], // the mini player follows
 };
 for (const [key, [field, after]] of Object.entries(SWITCHES)) {
   $$(`[data-${key}]`).forEach((b) => b.addEventListener('click', () => {
@@ -460,17 +462,23 @@ setInterval(tick, 1000);
     speed: (0.08 + Math.random() * 0.35) * (i % 2 ? 1 : -1),
     gap: i % 6 === 5, // empty gap every few columns
   }));
-  function draw() {
+  // SCREEN EFFECTS: LIGHTER draws it about 15 times a second instead of every frame: it's tiny, but each frame it
+  // draws makes the whole window draw again. the speeds are per frame at 60, so a step then covers the ones it skipped
+  let last = 0;
+  function draw(now) {
+    const lite = !!profile.lightFx;
+    const dt = lite && last ? Math.min((now - last) / (1000 / 60), 6) : 1;
+    last = now;
     ctx.clearRect(0, 0, W, H);
     ctx.fillStyle = C.main;
     ctx.shadowColor = rgba('glow', 0.8);
     ctx.shadowBlur = 3;
     cols.forEach((c, x) => {
       if (c.gap) return;
-      c.off += c.speed;
+      c.off += c.speed * dt;
       if (c.off >= RH) { c.off -= RH; c.cells.pop(); c.cells.unshift(glyph()); }
       if (c.off < 0) { c.off += RH; c.cells.shift(); c.cells.push(glyph()); }
-      if (Math.random() < 0.01) c.cells[(Math.random() * rows) | 0] = glyph();
+      if (Math.random() < 0.01 * dt) c.cells[(Math.random() * rows) | 0] = glyph();
       c.cells.forEach((g, y) => {
         if (!g) return;
         const px = x * CW + 1, py = (y - 1) * RH + c.off;
@@ -479,9 +487,10 @@ setInterval(tick, 1000);
         else ctx.fillRect(px, py, 6, 2);
       });
     });
-    requestAnimationFrame(draw);
+    if (lite) setTimeout(() => requestAnimationFrame(draw), 50);
+    else requestAnimationFrame(draw);
   }
-  draw();
+  requestAnimationFrame(draw);
 })();
 
 // dragging the line between locations and files in the file browser
@@ -501,16 +510,25 @@ $('#fbSplit').addEventListener('mousedown', (e) => {
   document.addEventListener('mouseup', up);
 });
 
-// songs dropped anywhere go to the tagger. the drop has to be caught or the window would just open the file
+// songs dropped anywhere go to the tagger. the drop has to be caught or the window would just open the file.
+// only songs from outside the app: a cover dragged by accident comes along as a picture file, so anything dragged
+// from inside the app gets marked when it starts and is left alone. pictures and other files from outside are skipped
+const SONG_FILE = /\.(mp3|flac|m4a|aac|ogg|oga|opus|wav)$/i;
+const INSIDE = 'application/x-aperture-inside';
+const fromOutside = (ev) => !ev.dataTransfer?.types?.includes(INSIDE);
+document.addEventListener('dragstart', (ev) => ev.dataTransfer?.setData(INSIDE, '1'));
 ['dragenter', 'dragover'].forEach((t) => document.addEventListener(t, (ev) => {
   ev.preventDefault();
-  if (ev.dataTransfer?.types?.includes('Files')) screen.classList.add('over');
+  if (fromOutside(ev) && ev.dataTransfer?.types?.includes('Files')) screen.classList.add('over');
 }));
 document.addEventListener('dragleave', (ev) => { if (!ev.relatedTarget) screen.classList.remove('over'); });
 document.addEventListener('drop', (ev) => {
   ev.preventDefault();
   screen.classList.remove('over');
-  if (ev.dataTransfer?.files?.length) addFiles(ev.dataTransfer.files);
+  if (!fromOutside(ev) || !ev.dataTransfer?.files?.length) return;
+  const songs = [...ev.dataTransfer.files].filter((f) => SONG_FILE.test(f.name));
+  if (songs.length) addFiles(songs);
+  else toast('> ONLY SONGS CAN GO IN THE TAGGER.');
 });
 
 // NEW VERSIONS: a note above OPTIONS when GitHub has a newer version. clicking it opens the download page in
@@ -553,5 +571,6 @@ async function boot() {
   if (!profile.username) askName();
   checkForUpdate();
   reportReadyNote();
+  wrappedReadyNote(); // Aperture Tunes Wrapped (wrapped.js)
 }
 document.addEventListener('DOMContentLoaded', boot);

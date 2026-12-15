@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startServer, OUTPUT, KEY, KEY_COOKIE } from './server.js';
+import { statsMerge } from './public/statsmerge.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ICON = path.join(__dirname, 'build', 'icon.png');
@@ -44,9 +45,18 @@ function readStats() {
 }
 function writeStats(data) {
   fs.mkdirSync(path.dirname(statsFile()), { recursive: true });
-  // written to a temp file first so a crash mid-write can't wipe the history
-  fs.writeFileSync(statsFile() + '.tmp', JSON.stringify(data));
-  fs.renameSync(statsFile() + '.tmp', statsFile());
+  // written to a temp file first so a crash mid-write can't wipe the history (with its own name: another copy of the
+  // app may be saving at the same moment)
+  const tmp = `${statsFile()}.${process.pid}.tmp`;
+  fs.writeFileSync(tmp, JSON.stringify(data));
+  fs.renameSync(tmp, statsFile());
+}
+// another copy of Aperture Tunes may have saved to the same file since this one last read it: what's in the file now,
+// plus what was listened to here since then (public/statsmerge.js). gives back what the file holds afterwards
+function saveStats(base, mine) {
+  const out = statsMerge(base, mine, readStats());
+  writeStats(out);
+  return out;
 }
 
 const keepInside = (b) => (b && screen.getAllDisplays().some((d) => b.x >= d.bounds.x - 50 && b.y >= d.bounds.y - 50 && b.x < d.bounds.x + d.bounds.width && b.y < d.bounds.y + d.bounds.height) ? b : null);
@@ -175,7 +185,11 @@ function openMini() {
 ipcMain.handle('profile-get', () => readProfile());
 ipcMain.handle('profile-set', (e, patch) => writeProfile(patch));
 ipcMain.handle('stats-get', () => readStats());
-ipcMain.on('stats-set', (e, data) => writeStats(data));
+ipcMain.handle('stats-save', (e, base, mine) => saveStats(base, mine));
+// the window is closing, nobody waits for the answer
+ipcMain.on('stats-set', (e, base, mine) => {
+  try { saveStats(base, mine); } catch {}
+});
 
 ipcMain.on('win', (e, action) => {
   if (action === 'min') win.minimize();

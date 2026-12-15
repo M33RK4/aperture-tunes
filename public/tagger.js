@@ -11,6 +11,8 @@ const QUIPS = {
 };
 
 function say(msg) { $('#status').textContent = msg; }
+// for messages that can come while the list is empty and the status line is hidden (like UNDO)
+function tell(msg) { if ($('#work').hidden) toast(msg); else say(msg); }
 // the top number in the HUD: how sure the tagger was on average
 function updateStats() {
   const scores = items.map((it) => it.candidates[it.sel]?.score).filter((s) => s != null);
@@ -273,6 +275,7 @@ async function identifyItem(it, term) {
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Lookup failed');
+    if (data.existing) it.existing = data.existing;
     it.candidates = data.candidates;
     it.query = data.query;
     if (data.candidates.length) {
@@ -292,6 +295,7 @@ async function identifyItem(it, term) {
 
 function choose(it, idx) {
   const c = it.candidates[idx];
+  const e = it.existing || {};
   it.sel = idx;
   it.meta = {
     title: c.title,
@@ -302,8 +306,9 @@ function choose(it, idx) {
     trackCount: c.trackCount || '',
     discNumber: c.discNumber || '',
     discCount: c.discCount || '',
-    year: c.year || '',
-    genre: c.genre || '',
+    // a match without a year or genre (MusicBrainz has no genres) keeps the one the file already has
+    year: c.year || (e.year ? String(e.year) : ''),
+    genre: c.genre || e.genre || '',
   };
   it.coverUrl = c.coverUrl;
   it.thumbUrl = c.thumbUrl;
@@ -406,6 +411,7 @@ function updateButtons() {
   $('#btnScan').disabled = busy || !items.some((it) => it.supported && ['pending', 'error', 'nomatch'].includes(it.state));
   $('#btnApply').disabled = busy || !items.some((it) => it.include && it.meta);
   $('#btnReset').disabled = busy;
+  $('#btnUndo').disabled = busy;
 }
 function showProgress(f) { $('#bar').style.width = `${Math.round(f * 100)}%`; }
 function hideProgress() { $('#bar').style.width = '100%'; setTimeout(() => { $('#bar').style.width = '0'; }, 600); }
@@ -477,7 +483,7 @@ $('#btnSave').addEventListener('click', () => {
   $('#saveHead').textContent = `> ${plural(lastApply.length, 'specimen')} enriched. Where should they go?`;
   $('#saveOverwrite').disabled = !canOver;
   $('#saveOverwrite').title = canOver ? '' : 'Only works for songs picked in the file browser';
-  $('#saveWarn').textContent = `> WARNING: this replaces ${plural(canOver, 'original file')}. It can't be undone.`;
+  $('#saveWarn').textContent = `> This replaces ${plural(canOver, 'original file')}. A copy of each is kept first, so [ UNDO LAST SAVE ] can put them back (until the next overwrite).`;
   $('#saveSkip').textContent = dropped ? `${plural(dropped, 'dropped-in song')} ${dropped === 1 ? 'has' : 'have'} no original location and will be skipped.` : '';
   $('#saveSkip').hidden = !dropped;
   saveStep(false);
@@ -488,15 +494,22 @@ $('#saveOverwrite').addEventListener('click', () => saveStep(true));
 $('#saveBack').addEventListener('click', () => saveStep(false));
 $('#saveYes').addEventListener('click', async () => {
   closeSave();
+  if (busy) return;
+  busy = true;
+  updateButtons();
   try {
     const r = await save({ mode: 'overwrite' });
-    say(`${plural(r.written, 'original')} overwritten${r.skipped ? `, ${r.skipped} skipped` : ''}. Thank you for testing with Aperture Tunes.`);
+    if (!r.written && r.already) say('Those are already saved over the originals. Change something and [ APPLY ] again to save it.');
+    else say(`${plural(r.written, 'original')} overwritten${r.skipped ? `, ${r.skipped} skipped` : ''}. [ UNDO LAST SAVE ] puts the old ones back. Thank you for testing with Aperture Tunes.`);
     // renamed files would break playlists and the queue, so the player follows them, then the library rescans
     followMoves(r.moves || []);
     rescanLibrary();
   } catch (e) {
     say(`Facility malfunction: ${e.message}`);
   }
+  busy = false;
+  updateButtons();
+  tgCheckUndo();
 });
 $('#saveNew').addEventListener('click', () => {
   closeSave();
@@ -522,6 +535,44 @@ async function saveToFolder(dir) {
 }
 $('#btnOpen').addEventListener('click', () => window.aperture.openOutput());
 
+// ---- UNDO LAST SAVE: the originals from the last overwrite are kept, this puts them back ----
+const tgWhen = (t) => `${fmtDate(t)} ${new Date(t).toTimeString().slice(0, 5)}`;
+async function tgCheckUndo() {
+  try {
+    const b = await (await fetch('/api/undo')).json();
+    $('#btnUndo').hidden = !b;
+    $('#btnUndo').title = b ? `Puts back the ${plural(b.count, 'original file')} from the overwrite on ${tgWhen(b.when)}` : '';
+  } catch {}
+}
+$('#btnUndo').addEventListener('click', async () => {
+  if (busy) return;
+  let b = null;
+  try { b = await (await fetch('/api/undo')).json(); } catch {}
+  if (!b) return tgCheckUndo();
+  const yes = await ask({
+    title: 'UNDO LAST SAVE',
+    text: `Put back the ${plural(b.count, 'original file')} from the overwrite on ${tgWhen(b.when)}? The tagged versions that replaced them are removed.`,
+    ok: '[ UNDO ]',
+  });
+  if (!yes || busy) return;
+  busy = true;
+  updateButtons();
+  try {
+    const res = await fetch('/api/undo', { method: 'POST' });
+    const r = await res.json();
+    if (!res.ok) throw new Error(r.error || 'Undo failed');
+    followMoves(r.moves || []);
+    rescanLibrary();
+    const bad = r.failed.length ? ` ${r.failed.length} couldn't be (${r.failed.map((f) => f.name).join(', ')}), [ UNDO LAST SAVE ] tries those again.` : '';
+    tell(`${plural(r.restored, 'original file')} put back.${bad}`);
+  } catch (e) {
+    tell(`Facility malfunction: ${e.message}`);
+  }
+  busy = false;
+  updateButtons();
+  tgCheckUndo();
+});
+
 $('#btnReset').addEventListener('click', async () => {
   if (busy) return;
   await fetch('/api/reset', { method: 'POST' });
@@ -536,3 +587,4 @@ $('#btnReset').addEventListener('click', async () => {
 
 
 updateButtons();
+tgCheckUndo();

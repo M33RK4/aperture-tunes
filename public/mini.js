@@ -33,6 +33,7 @@ function draw() {
   typeText($('#mTitle'), state.title || 'Nothing playing');
   typeText($('#mArtist'), state.artist || '');
   document.documentElement.classList.toggle('blue', state.theme === 'blue');
+  document.documentElement.classList.toggle('lightfx', !!state.lightFx);
   const img = $('#mArt img');
   if (state.cover) { if (img.getAttribute('src') !== state.cover) img.src = state.cover; } else img.removeAttribute('src');
   document.body.classList.toggle('truecolor', state.tint === false);

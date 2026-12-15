@@ -138,7 +138,7 @@
 
       <div class="view" data-view="stats">
         <div class="ptitle"><span>APERTURE TUNES // LISTENING STATISTICS</span><div class="tabs" id="statTabs">
-          <button class="tab" data-days="7">7 DAYS</button><button class="tab" data-days="30">30 DAYS</button><button class="tab" data-days="0">ALL TIME</button><button class="tab" data-report="1">MONTHLY REPORTS</button>
+          <button class="tab" data-days="7">7 DAYS</button><button class="tab" data-days="30">30 DAYS</button><button class="tab" data-days="0">ALL TIME</button><button class="tab" data-report="1">MONTHLY REPORTS</button><button class="tab" data-wrapped="1">WRAPPED</button>
         </div></div>
         <div class="stats-body" id="statsBody"></div>
       </div>
@@ -160,6 +160,7 @@
           <div class="opt"><div class="k">SAME LOUDNESS<small>Quiet and loud songs play at about the same volume. Each song gets measured the first time it plays.</small></div><div class="seg2" id="optLoud"><button class="cmd" data-loud="1">[ ON ]</button><button class="cmd" data-loud="0">[ OFF ]</button></div></div>
           <div class="opt"><div class="k">WHEN CLOSING THE WINDOW</div><div class="seg2" id="optClosing"><button class="cmd" data-close="quit">[ QUIT ]</button><button class="cmd" data-close="tray">[ KEEP PLAYING IN TRAY ]</button><button class="cmd" data-close="mini">[ OPEN MINI PLAYER ]</button></div></div>
           <div class="opt"><div class="k">SCREEN COLOUR<small>Aperture's two colours: amber like the old lab terminals, or blue like the other portal.</small></div><div class="seg2" id="optTheme"><button class="cmd" data-theme="amber">[ AMBER ]</button><button class="cmd" data-theme="blue">[ BLUE ]</button></div></div>
+          <div class="opt"><div class="k">SCREEN EFFECTS<small>LIGHTER keeps the scanlines, the HUD and the turning record, but uses a lot less of the graphics card. The rolling glow looks a little different and the HUD moves less smoothly.</small></div><div class="seg2" id="optFx"><button class="cmd" data-fx="0">[ FULL ]</button><button class="cmd" data-fx="1">[ LIGHTER ]</button></div></div>
           <div class="opt"><div class="k">COVER ART COLOURS<small>Hovering a cover always shows its real colours.</small></div><div class="seg2" id="optTint"><button class="cmd" data-tint="1">[ AMBER TINT ]</button><button class="cmd" data-tint="0">[ ORIGINAL COLOURS ]</button></div></div>
           <div class="opt"><div class="k">WINDOW BUTTONS</div><div class="seg2"><button class="cmd" data-side="left">[ LEFT ]</button><button class="cmd" data-side="right">[ RIGHT ]</button></div></div>
           <div class="opt"><div class="k">HIDE THE MOUSE<small>The pointer disappears when you leave it still over the app, and comes back as soon as you move it.</small></div><div class="seg2" id="optMouse"><button class="cmd" data-mouse="3">[ AFTER 3 SEC ]</button><button class="cmd" data-mouse="5">[ 5 SEC ]</button><button class="cmd" data-mouse="10">[ 10 SEC ]</button><button class="cmd" data-mouse="0">[ NEVER ]</button></div></div>
@@ -194,6 +195,7 @@
           <button class="cmd hot" id="btnApply">[ APPLY ]</button>
           <button class="cmd hot" id="btnSave" hidden>[ SAVE ]</button>
           <button class="cmd" id="btnOpen" hidden>[ OPEN ]</button>
+          <button class="cmd" id="btnUndo" hidden>[ UNDO LAST SAVE ]</button>
           <button class="cmd" id="btnReset">[ CLEAR ]</button>
         </div>
       </div>
@@ -249,7 +251,7 @@
         <div class="t">APERTURE TUNES // SPECIMEN STORAGE</div>
         <div class="b" id="saveChoose">
           <div id="saveHead"></div>
-          <button class="choice" id="saveOverwrite"><b>[ OVERWRITE ORIGINALS ]</b><span>Puts the tagged songs back where you picked them from, renamed to the clean title. The old untagged files are replaced.</span></button>
+          <button class="choice" id="saveOverwrite"><b>[ OVERWRITE ORIGINALS ]</b><span>Puts the tagged songs back where you picked them from, renamed to the clean title. The old files are replaced, with a copy kept so [ UNDO LAST SAVE ] can put them back.</span></button>
           <button class="choice" id="saveNew"><b>[ NEW FOLDER ]</b><span>Makes a folder for each album inside the folder you pick, named after the album. Your original files stay untouched.</span></button>
           <div class="act"><button class="cmd" id="saveCancel">[ CANCEL ]</button></div>
         </div>
@@ -328,8 +330,10 @@
   <script src="lyrics.js"></script>
   <script src="eq.js"></script>
   <script src="tagger.js"></script>
+  <script type="module" src="statsmerge.js"></script>
   <script src="stats.js"></script>
   <script src="report.js"></script>
+  <script src="wrapped.js"></script>
   <script src="menu.js"></script>
 </body>
 </html>

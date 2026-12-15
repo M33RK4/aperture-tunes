@@ -2,7 +2,7 @@
 // shape: { since, total, plays, longest: { sec, start }, session: { start, last, sec },
 //          songs: { path: { n, sec, first, last, skips, log: [timestamps] } },
 //          days: { 'YYYY-MM-DD': { sec, n, songs: { path: sec } } } }
-const ST = { data: null, dirty: false, days: 0 };
+const ST = { data: null, base: null, dirty: false, saving: false, days: 0 };
 const SESSION_GAP = 15 * 60 * 1000; // a 15 minute break starts a new listening session
 const LOG_MAX = 200;
 
@@ -20,21 +20,58 @@ const statsStore = {
     if (desktop) return window.aperture.getStats();
     try { return JSON.parse(localStorage.getItem('stats') || 'null'); } catch { return null; }
   },
-  set(data) {
-    if (desktop) return window.aperture.setStats(data);
-    try { localStorage.setItem('stats', JSON.stringify(data)); } catch {}
-  },
 };
-function statsSave() {
-  if (!ST.dirty || !ST.data) return;
+// saving. more than one copy of Aperture Tunes can use the same statistics, so the file may have changed since this one
+// read it: what gets saved is what's in the file now plus what was listened to here since then, and what the others
+// listened to comes in here too (statsmerge.js). ST.base: what the file held when this window last read it or wrote it
+const mergeStats = (base, mine, disk) => (window.statsMerge ? window.statsMerge(base, mine, disk) : mine);
+function statsSave(closing = false) {
+  if (!ST.dirty || !ST.data || (ST.saving && !closing)) return;
   ST.dirty = false;
-  statsStore.set(ST.data);
+  const base = ST.base, sent = structuredClone(ST.data);
+  if (!desktop) {
+    // the web version: the browser's storage, all in one go
+    let disk = null;
+    try { disk = JSON.parse(localStorage.getItem('stats') || 'null'); } catch {}
+    const out = mergeStats(base, sent, disk);
+    try { localStorage.setItem('stats', JSON.stringify(out)); } catch {}
+    ST.data = out;
+    ST.base = structuredClone(out);
+    return;
+  }
+  // closing: no time to wait for the answer, the main process merges and writes it by itself
+  if (closing) return window.aperture.setStats(base, sent);
+  ST.saving = true;
+  ST.base = sent; // once this is saved, the file holds at least this
+  window.aperture.saveStats(base, sent).then((out) => {
+    ST.saving = false;
+    ST.data = mergeStats(sent, ST.data, out); // keeps what was listened to while it was saving
+    ST.base = out;
+    statsChanged();
+  }, () => {
+    ST.saving = false;
+    ST.base = base;
+    ST.dirty = true; // again next time
+  });
 }
 setInterval(statsSave, 15000);
-window.addEventListener('beforeunload', statsSave);
+window.addEventListener('beforeunload', () => statsSave(true));
+// looking at the statistics: first catch up with what the other copies saved
+async function statsPull() {
+  if (!desktop || !ST.data || ST.saving) return;
+  if (ST.dirty) return statsSave();
+  const disk = await statsStore.get();
+  if (!disk || ST.saving || (disk.total === ST.base?.total && disk.plays === ST.base?.plays)) return;
+  ST.data = mergeStats(ST.base, ST.data, disk);
+  ST.base = disk;
+  if (view === 'stats') renderStats();
+}
+window.addEventListener('focus', () => { if (view === 'stats') statsPull(); });
 
 async function initStats() {
-  ST.data = (await statsStore.get()) || { since: Date.now(), total: 0, plays: 0, longest: { sec: 0, start: 0 }, session: { start: 0, last: 0, sec: 0 }, songs: {}, days: {} };
+  const disk = await statsStore.get();
+  ST.data = disk || { since: Date.now(), total: 0, plays: 0, longest: { sec: 0, start: 0 }, session: { start: 0, last: 0, sec: 0 }, songs: {}, days: {} };
+  ST.base = disk ? structuredClone(disk) : null;
   // play counts from before the statistics existed carry over (without listening time, that wasn't tracked)
   if (profile.plays) {
     for (const [k, v] of Object.entries(profile.plays)) {
@@ -49,6 +86,7 @@ async function initStats() {
   }
   ST.days = profile.statDays ?? 0;
   ST.report = !!profile.statReport;
+  ST.wrapped = !!profile.statWrapped; // the WRAPPED tab (wrapped.js)
 }
 
 const songRec = (p) => (ST.data.songs[keyOf(p)] ||= { n: 0, sec: 0, first: 0, last: 0, skips: 0, log: [] });
@@ -152,8 +190,10 @@ function topList(per, groupKey, label, extra) {
     <div class="sbar"><i style="width:${((e.sec || e.n) / max) * 100}%"></i></div></div><span class="sv">${e.sec ? fmtHours(e.sec) : '--'}<small>${plural(e.n, 'PLAY').toUpperCase()}</small></span></div>`).join('');
 }
 function renderStats() {
-  $$('#statTabs [data-days]').forEach((b) => b.classList.toggle('on', !ST.report && +b.dataset.days === ST.days));
-  $('#statTabs [data-report]').classList.toggle('on', !!ST.report);
+  $$('#statTabs [data-days]').forEach((b) => b.classList.toggle('on', !ST.report && !ST.wrapped && +b.dataset.days === ST.days));
+  $('#statTabs [data-report]').classList.toggle('on', !!ST.report && !ST.wrapped);
+  $('#statTabs [data-wrapped]').classList.toggle('on', !!ST.wrapped);
+  if (ST.wrapped) return renderWrappedHub();
   if (ST.report) return renderReport();
   const D = ST.data;
   if (!D.plays && !D.total) {
@@ -188,15 +228,26 @@ function renderStats() {
 $$('#statTabs [data-days]').forEach((b) => b.addEventListener('click', () => {
   ST.days = +b.dataset.days;
   ST.report = false;
-  saveProfile({ statDays: ST.days, statReport: false });
+  ST.wrapped = false;
+  saveProfile({ statDays: ST.days, statReport: false, statWrapped: false });
   renderStats();
 }));
 $('#statTabs [data-report]').addEventListener('click', () => {
   ST.report = true;
-  saveProfile({ statReport: true });
+  ST.wrapped = false;
+  saveProfile({ statReport: true, statWrapped: false });
   renderStats();
 });
-document.addEventListener('view', (e) => { if (e.detail === 'stats') renderStats(); });
+$('#statTabs [data-wrapped]').addEventListener('click', () => {
+  ST.wrapped = true;
+  saveProfile({ statWrapped: true });
+  renderStats();
+});
+document.addEventListener('view', (e) => {
+  if (e.detail !== 'stats') return;
+  renderStats();
+  statsPull();
+});
 
 // ---- popups for one song or one album ----
 function weekBars(logs) {
