@@ -85,7 +85,7 @@ function wrPersona(D) {
   if (D.finds >= 10 && D.finds >= D.songs.length * 0.4) return ['THE EXPLORER', `${D.finds} songs heard for the very first time. Curiosity is an excellent quality in a test subject.`];
   if (D.streak >= (year ? 30 : 14)) return ['THE ENDURANCE TEST', `${D.streak} days in a row without a single day of silence. Stamina noted.`];
   if (tot >= 10 && part(5, 12) >= 0.4) return ['THE EARLY SHIFT', `${Math.round(part(5, 12) * 100)}% of your listening happened before noon. Up before the turrets.`];
-  if (tot >= 10 && part(18, 24) >= 0.5) return ['THE EVENING PROGRAM', `${Math.round(part(18, 24) * 100)}% of your listening happened after 18:00. The music comes out after dark.`];
+  if (tot >= 10 && part(18, 24) >= 0.5) return ['THE EVENING PROGRAM', `${Math.round(part(18, 24) * 100)}% of your listening happened after ${dayHour(18)}. The music comes out after dark.`];
   return ['THE CONTROL GROUP', 'No anomalies detected. Statistically, that is the most suspicious result of all.'];
 }
 
@@ -180,8 +180,8 @@ function wrSlides(D) {
     S.push({ cls: 'hours', html: `
       <div ${wa(0.1)}><div class="wr-k">WHEN YOU TEST</div></div>
       <div class="wr-hours">${D.hours.map((h, i) => `<i class="${i === peak ? 'pk' : ''}" style="--h:${Math.max(h ? 4 : 1, (h / maxH) * 100)}%;--i:${i}"></i>`).join('')}</div>
-      <div class="wr-hlab"><span>00</span><span>06</span><span>12</span><span>18</span><span>23</span></div>
-      <div ${wa(1.8)}><div class="wr-big2">PEAK HOUR: ${String(peak).padStart(2, '0')}:00</div></div>
+      <div class="wr-hlab">${dayAxis()}</div>
+      <div ${wa(1.8)}><div class="wr-big2">PEAK HOUR: ${dayHour(peak)}</div></div>
       ${D.perWeekday[day] > 0 ? `<div ${wa(2.3)}><p class="wr-p">Your favourite day to listen: ${WR_DAYS[day].toLowerCase()}.</p></div>` : ''}` });
   }
 
@@ -256,7 +256,7 @@ function wrGo(i) {
   if (!s || i < 0 || i >= s.slides.length) return;
   const secs = $$('.wr-s', s.el), bars = $$('.wr-prog b', s.el);
   secs.forEach((x, n) => { x.classList.toggle('on', n === i); x.classList.toggle('gone', n !== i && n === s.i); });
-  bars.forEach((b, n) => { b.className = n < i ? 'done' : n === i ? (s.slides[i].stay ? 'done' : 'run') : ''; });
+  bars.forEach((b, n) => { b.className = n < i ? 'done' : n === i ? (s.slides[i].stay || still('wrap') ? 'done' : 'run') : ''; });
   s.i = i;
   s.el.style.setProperty('--wc', wrCol(i));
   s.el.classList.remove('paused');
@@ -266,9 +266,10 @@ function wrGo(i) {
   cur.classList.remove('go');
   void cur.offsetWidth;
   cur.classList.add('go');
-  // the numbers count up
+  // the numbers count up (with SCREEN EFFECTS on LIGHT they're just there, and the next slide waits for a click)
   for (const n of cur.querySelectorAll('[data-n]')) {
     const to = +n.dataset.n, t0 = performance.now() + 450, dur = Math.min(1800, 600 + to * 3);
+    if (still('wrap')) { n.textContent = to.toLocaleString(); continue; }
     n.textContent = '0';
     const step = (t) => {
       if (!n.isConnected || WR.show?.i !== i) return;

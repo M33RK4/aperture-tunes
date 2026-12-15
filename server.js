@@ -73,7 +73,7 @@ app.get('/api/update', async (req, res) => {
     .catch(() => null);
   const u = await updCache;
   if (!u) updCache = null;
-  const newer = !!u && /^\d+(\.\d+)*$/.test(u.latest) && newerThan(u.latest, PKG.version) && u.url.startsWith('https://github.com/');
+  const newer = !!u && /^\d+(\.\d+)*$/.test(u.latest) && newerThan(u.latest, PKG.version) && u.url.startsWith('https://github.com/M33RK4/aperture-tunes/');
   res.json({ current: PKG.version, latest: u?.latest || null, newer, url: newer ? u.url : null });
 });
 

@@ -9,6 +9,7 @@ contextBridge.exposeInMainWorld('aperture', {
   saveStats: (base, data) => ipcRenderer.invoke('stats-save', base, data),
   setStats: (base, data) => ipcRenderer.send('stats-set', base, data),
   win: (action) => ipcRenderer.send('win', action),
+  onAwake: (fn) => ipcRenderer.on('awake', (e, on) => fn(on)), // can anyone see the window right now
   // player <-> mini player / tray
   sendState: (state) => ipcRenderer.send('np-state', state),
   onState: (fn) => ipcRenderer.on('np-state', (e, s) => fn(s)),

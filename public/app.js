@@ -17,6 +17,8 @@ function fmtTime(sec) {
   return h ? `${h}:${String(m).padStart(2, '0')}:${r}` : `${m}:${r}`;
 }
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+// a Mac uses Cmd where everyone else uses Ctrl
+const onMac = /^mac/i.test(navigator.platform);
 
 // the colours canvases and drawn svgs use. the css has the same two sets (see html.blue in style.css)
 const THEMES = {
@@ -33,7 +35,40 @@ const THEMES = {
   },
 };
 let C = THEMES.amber;
+// a time of day, the way you read it (options: TIME FORMAT): 14:05 or 2:05 PM. a whole hour: 18:00 or 6 PM
+const clock12 = () => !!profile.clock12;
+const dayTime = (h, m) => (clock12() ? `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}` : `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`);
+const dayHour = (h) => (clock12() ? `${h % 12 || 12} ${h < 12 ? 'AM' : 'PM'}` : `${String(h).padStart(2, '0')}:00`);
+const hhmm = (t) => { const d = new Date(t); return dayTime(d.getHours(), d.getMinutes()); };
+// what's written under a chart that goes through the day
+const dayAxis = () => [0, 6, 12, 18, 23].map((h) => `<span>${clock12() ? dayHour(h) : String(h).padStart(2, '0')}</span>`).join('');
 const rgba = (k, a) => `rgba(${C[k]},${a})`;
+
+// ---- what's allowed to move ----
+// anything that moves makes the whole window draw itself again, and that's nearly all the CPU and graphics card the
+// app uses. LIGHT (options: SCREEN EFFECTS) stops everything that moves by itself, apart from what got ticked in its
+// list (FX in options.js, profile.fxKeep), and a window nobody can see (awake, main.js sends it) stops drawing in any
+// setting. the css goes by the classes on <html> (lightfx, and keep-… for what stays), whatever gets drawn by hand
+// asks still('dots') or moves('dots') and listens for the 'moves' event. still() alone: is LIGHT on
+let awake = true, movesWas = '';
+const still = (what) => !!profile.lightFx && !(what && profile.fxKeep?.[what]);
+const moves = (what) => awake && !still(what);
+const fxClasses = () => (profile.lightFx ? ['lightfx', ...Object.keys(profile.fxKeep || {}).filter((k) => profile.fxKeep[k]).map((k) => `keep-${k}`)] : []);
+// the classes of any window's <html>: the mini player and the break window use the same ones
+function fxOn(root, list) {
+  root.classList.remove(...[...root.classList].filter((c) => c === 'lightfx' || c.startsWith('keep-')));
+  root.classList.add(...list);
+}
+function movesDraw() {
+  const now = `${awake} ${fxClasses()}`;
+  if (now === movesWas) return;
+  movesWas = now;
+  fxOn(document.documentElement, fxClasses());
+  document.documentElement.classList.toggle('asleep', !awake);
+  document.dispatchEvent(new CustomEvent('moves'));
+}
+window.aperture?.onAwake?.((on) => { awake = on; movesDraw(); });
+
 
 // song changes: the old text gets backspaced away and the new one typed in, like a terminal.
 // el.dataset.txt is where the text is heading, so calling this again with the same text does nothing
@@ -47,7 +82,7 @@ function typeText(el, to, animate = true) {
   el.dataset.txt = to;
   const token = {};
   typingNow.set(el, token);
-  if (!animate || first || from === to || document.hidden) {
+  if (!animate || first || from === to || document.hidden || !moves('type')) {
     el.textContent = to;
     el.classList.remove('typing');
     return;
@@ -267,10 +302,11 @@ function applyLayout() {
   $$('#optLyr [data-lyr]').forEach((b) => b.classList.toggle('on', (b.dataset.lyr === '1') === (profile.lyricsDl !== false)));
   $$('#optMouse [data-mouse]').forEach((b) => b.classList.toggle('on', +b.dataset.mouse === (profile.hideMouse ?? 3)));
   // on/off switches: [element, its data key, whether it's on]
-  for (const [sel, key, on] of [['#optLoud', 'loud', profile.sameLoudness !== false], ['#optSleep', 'sleep', !!profile.sleepBtn], ['#optAuto', 'auto', !!profile.autoPl], ['#optBoot', 'boot', profile.bootScreen !== false], ['#optUpd', 'upd', profile.updCheck !== false], ['#optFx', 'fx', !!profile.lightFx]]) {
+  for (const [sel, key, on] of [['#optLoud', 'loud', profile.sameLoudness !== false], ['#optSleep', 'sleep', !!profile.sleepBtn], ['#optAuto', 'auto', !!profile.autoPl], ['#optBoot', 'boot', profile.bootScreen !== false], ['#optUpd', 'upd', profile.updCheck !== false], ['#optFx', 'fx', !!profile.lightFx], ['#optClock', 'clock', clock12()]]) {
     $$(`${sel} [data-${key}]`).forEach((b) => b.classList.toggle('on', (b.dataset[key] === '1') === on));
   }
-  document.documentElement.classList.toggle('lightfx', !!profile.lightFx);
+  movesDraw();
+  fxDraw();
   if (profile.sideWidth) $('.fb-side').style.width = `${profile.sideWidth}px`;
   const fade = profile.crossfade || 0;
   fadeSlider.set(fade / 12);
@@ -278,7 +314,11 @@ function applyLayout() {
   $('#optXfAlbum').checked = !!profile.xfAlbum;
   renderXfPairs();
   applyTheme();
+  barDraw();
 }
+// the player bar can be put away (HIDE on the bar, the PLAYER tab at the bottom brings it back). whatever plays goes on
+const barDraw = () => document.documentElement.classList.toggle('nobar', !!profile.barAway);
+for (const [id, away] of [['#pbHide', true], ['#pbShow', false]]) $(id).addEventListener('click', () => { saveProfile({ barAway: away }); barDraw(); });
 // amber or blue. everything drawn in css follows the class on <html>, the canvases and svgs read C
 function applyTheme() {
   const blue = profile.theme === 'blue';
@@ -341,6 +381,7 @@ const SWITCHES = {
   boot: ['bootScreen', () => {}],
   upd: ['updCheck', () => checkForUpdate()],
   fx: ['lightFx', () => sendMini()], // the mini player follows
+  clock: ['clock12', () => { tick(); document.dispatchEvent(new CustomEvent('clock')); }],
 };
 for (const [key, [field, after]] of Object.entries(SWITCHES)) {
   $$(`[data-${key}]`).forEach((b) => b.addEventListener('click', () => {
@@ -440,7 +481,7 @@ const started = Date.now();
 function tick() {
   const d = new Date();
   const p = (n) => String(n).padStart(2, '0');
-  $('#time').textContent = `${p(d.getHours())}:${p(d.getMinutes())}`;
+  $('#time').textContent = hhmm(d);
   $('#date').textContent = `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()}`;
   $('#st3').textContent = ((Date.now() - started) / 60000).toFixed(1);
 }
@@ -462,23 +503,18 @@ setInterval(tick, 1000);
     speed: (0.08 + Math.random() * 0.35) * (i % 2 ? 1 : -1),
     gap: i % 6 === 5, // empty gap every few columns
   }));
-  // SCREEN EFFECTS: LIGHTER draws it about 15 times a second instead of every frame: it's tiny, but each frame it
-  // draws makes the whole window draw again. the speeds are per frame at 60, so a step then covers the ones it skipped
-  let last = 0;
-  function draw(now) {
-    const lite = !!profile.lightFx;
-    const dt = lite && last ? Math.min((now - last) / (1000 / 60), 6) : 1;
-    last = now;
+  let raf = 0;
+  function draw() {
     ctx.clearRect(0, 0, W, H);
     ctx.fillStyle = C.main;
     ctx.shadowColor = rgba('glow', 0.8);
     ctx.shadowBlur = 3;
     cols.forEach((c, x) => {
       if (c.gap) return;
-      c.off += c.speed * dt;
+      c.off += c.speed;
       if (c.off >= RH) { c.off -= RH; c.cells.pop(); c.cells.unshift(glyph()); }
       if (c.off < 0) { c.off += RH; c.cells.shift(); c.cells.push(glyph()); }
-      if (Math.random() < 0.01 * dt) c.cells[(Math.random() * rows) | 0] = glyph();
+      if (Math.random() < 0.01) c.cells[(Math.random() * rows) | 0] = glyph();
       c.cells.forEach((g, y) => {
         if (!g) return;
         const px = x * CW + 1, py = (y - 1) * RH + c.off;
@@ -487,10 +523,13 @@ setInterval(tick, 1000);
         else ctx.fillRect(px, py, 6, 2);
       });
     });
-    if (lite) setTimeout(() => requestAnimationFrame(draw), 50);
-    else requestAnimationFrame(draw);
+    // when nothing may move it stops here, as a still picture
+    raf = moves('dots') ? requestAnimationFrame(draw) : 0;
   }
-  requestAnimationFrame(draw);
+  const go = () => { raf ||= requestAnimationFrame(draw); };
+  go();
+  document.addEventListener('moves', go);
+  document.addEventListener('theme', go); // the still picture needs its new colour too
 })();
 
 // dragging the line between locations and files in the file browser
@@ -538,7 +577,7 @@ async function checkForUpdate() {
   if (profile.updCheck === false) return;
   try {
     const u = await (await fetch('/api/update')).json();
-    if (!u.newer || !u.url || profile.updCheck === false) return;
+    if (!u.newer || !u.url || profile.updCheck === false || $('#updRow')) return;
     $('#btnOpts').insertAdjacentHTML('beforebegin', `<div class="updrow" id="updRow" title="Opens the download page in your browser">▲ VERSION ${esc(u.latest)} IS OUT<small>CLICK TO GET IT</small></div>`);
     $('#updRow').addEventListener('click', () => window.open(u.url, '_blank'));
   } catch {}
@@ -549,6 +588,7 @@ async function boot() {
   profile = await store.get();
   showUser();
   applyLayout();
+  tick(); // the clock in the format you picked
   sleepDraw();
   // the boot screen starts straight away and runs while everything below loads
   const booting = bootStart();

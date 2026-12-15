@@ -173,7 +173,7 @@ function bootBuild() {
   BOOT.circ = circ;
   document.body.appendChild(el);
   const d = new Date(), p2 = (n) => String(n).padStart(2, '0');
-  $('#bClock').textContent = `${p2(d.getDate())}/${p2(d.getMonth() + 1)}/${d.getFullYear()} // ${p2(d.getHours())}:${p2(d.getMinutes())}`;
+  $('#bClock').textContent = `${p2(d.getDate())}/${p2(d.getMonth() + 1)}/${d.getFullYear()} // ${hhmm(d)}`;
 }
 
 // the places the logo goes through, in px inside the wordmark's box: where the blades close (above the
@@ -394,7 +394,7 @@ function bootExit(t) {
 const bootReveal = () => document.body.classList.remove('booting');
 function bootStart() {
   return new Promise(async (resolve) => {
-    if (profile.bootScreen === false) { bootReveal(); return resolve(); }
+    if (profile.bootScreen === false || still('boot')) { bootReveal(); return resolve(); }
     try {
       [BOOT.blades, BOOT.shapes] = await Promise.all([bootBlades(), bootShapes()]);
       BOOT.blades.forEach((b) => { b.path = new Path2D(b.d); });

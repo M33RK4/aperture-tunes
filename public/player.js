@@ -535,7 +535,7 @@ function sendMini() {
     dur: el.duration || s?.duration || 0,
     tint: profile.tint !== false,
     theme: profile.theme || 'amber',
-    lightFx: !!profile.lightFx,
+    fx: fxClasses(),
   });
 }
 setInterval(() => { if (P.playing) sendMini(); }, 1000);
@@ -610,8 +610,8 @@ $('#pbMute').addEventListener('click', () => {
 document.addEventListener('keydown', (e) => {
   if (e.target.closest?.('input, textarea, select, [contenteditable="true"], [contenteditable=""]') || !$('#fb').hidden || !$('#askDlg').hidden || !$('#login').hidden) return;
   if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
-  else if (e.ctrlKey && e.key === 'ArrowRight') playNext();
-  else if (e.ctrlKey && e.key === 'ArrowLeft') playPrev();
+  else if ((e.ctrlKey || (onMac && e.metaKey)) && e.key === 'ArrowRight') playNext();
+  else if ((e.ctrlKey || (onMac && e.metaKey)) && e.key === 'ArrowLeft') playPrev();
 });
 
 // picks up where you left off last time (paused)

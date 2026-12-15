@@ -355,7 +355,7 @@ $('#npBody').addEventListener('pointerdown', (e) => {
 // where everything is now, to slide from after a change
 const npRects = () => new Map($$('#npBody .npp').map((el) => [el.dataset.p, el.getBoundingClientRect()]));
 function npSlide(before) {
-  if (!before.size) return;
+  if (!before.size || !moves('slide')) return;
   for (const el of $$('#npBody .npp')) {
     const a = before.get(el.dataset.p), b = el.getBoundingClientRect();
     if (!b.width || !b.height) continue;
@@ -495,7 +495,11 @@ function npFitDeck() {
   const vb = r.height && r.width / r.height < 2.3 ? '236 0 408 250' : '0 0 880 250';
   if (svg.getAttribute('viewBox') !== vb) svg.setAttribute('viewBox', vb);
 }
-new ResizeObserver(() => { if (view === 'np') npFitDeck(); }).observe($('#npBody'));
+new ResizeObserver(() => {
+  if (view !== 'np') return;
+  npFitDeck();
+  if (NP.tick && NP.has.has('scope')) NP.shot = drawScope() > 0.05;
+}).observe($('#npBody'));
 
 // ---- turning the reels or the record by hand winds through the song ----
 // angle: how far round the pointer has gone around a centre since last time, in degrees
@@ -514,6 +518,7 @@ function npTurn(e, centre, onTurn) {
     if (d < -180) d += 360;
     last = a;
     t = clamp(t + onTurn(d), 0, Math.max(0, el.duration - 0.3));
+    if (NP.tick && NP.has.has('cassette')) npStillDeck(); // LIGHT: no loop that would draw the reel
     // the song follows along, a few times a second
     const now = performance.now();
     if (now - lastSeek > 70) { lastSeek = now; seekTo(t / el.duration); }
@@ -555,23 +560,60 @@ function npScrubDisc(e, disc) {
 // everything turns by the time that passed while playing, so pausing freezes it where it is
 function stopVis() {
   cancelAnimationFrame(NP.raf);
-  NP.raf = 0;
+  clearInterval(NP.tick);
+  NP.raf = NP.tick = 0;
 }
 function startVis() {
   stopVis();
-  if (view !== 'np' || !currentSong()) return;
+  if (view !== 'np' || !currentSong() || !awake) return;
+  // with LIGHT on, only what its list keeps gets drawn on every frame. the rest stands still
+  const scope = NP.has.has('scope') && !still('scope'), deck = !still('deck');
+  const blades = deck && NP.has.has('aperture'), tape = deck && NP.has.has('cassette'), disc = deck && NP.has.has('art');
+  if (still()) npStill();
+  if (still() && !(scope || blades || tape || disc)) return;
   NP.last = performance.now();
   const frame = (now) => {
     NP.raf = requestAnimationFrame(frame);
     const real = (now - NP.last) / 1000, dt = Math.min(0.1, real);
     NP.last = now;
-    if (NP.has.has('scope')) drawScope();
-    if (NP.has.has('aperture')) drawBlades(dt);
-    if (NP.has.has('cassette')) drawCassette(dt, real);
-    if (NP.has.has('art')) drawDisc(dt);
-    if (NP.has.has('lyrics')) drawLyrics();
+    if (scope) drawScope();
+    if (blades) drawBlades(dt);
+    if (tape) drawCassette(dt, real);
+    if (disc) drawDisc(dt);
+    if (!still() && NP.has.has('lyrics')) drawLyrics();
   };
   NP.raf = requestAnimationFrame(frame);
+}
+
+// SCREEN EFFECTS: LIGHT. the same panels standing still: the record, the reels, the needles and the blades at rest.
+// the lyrics keep up with the song, the deck's counter, tape and lamps move on once a second, and the oscilloscope
+// holds one picture per song, like a real one on HOLD
+function npStill() {
+  if (still('deck')) {
+    NP.cone = NP.vuL = NP.vuR = NP.peakL = NP.peakR = 0;
+    NP.blades?.forEach((b) => { b.push = 0; });
+    NP.sec = '';
+    if (NP.has.has('aperture')) drawBlades(0);
+    if (NP.has.has('art')) drawDisc(0);
+  }
+  NP.shot = false;
+  if (NP.has.has('scope')) drawScope();
+  npStep();
+  NP.tick = setInterval(npStep, 100);
+}
+function npStep() {
+  if (NP.has.has('lyrics')) drawLyrics();
+  if (NP.has.has('cassette') && still('deck')) {
+    const now = [P.cur, P.playing, NP.scrubbing, Math.floor(decks[A].currentTime || 0), decks[A].duration].join();
+    if (now !== NP.sec) { NP.sec = now; npStillDeck(); }
+  }
+  // a song starts with a bit of silence: the picture gets taken as soon as there's something to see
+  if (NP.has.has('scope') && still('scope') && !NP.shot && P.playing) NP.shot = drawScope() > 0.05;
+}
+// the deck without the tape winding over to wherever the song jumped
+function npStillDeck() {
+  Object.assign(CAS, { lastU: P.cur, lastT: decks[A].currentTime || 0, wind: null });
+  drawCassette(0);
 }
 
 // the record: about 25 turns a minute, a bit faster than a real 33 so it reads as spinning
@@ -582,13 +624,31 @@ function drawDisc(dt) {
 }
 
 // ---- oscilloscope ----
-let visBuf = null, scopeGain = 1;
+let visBuf = null, scopeGain = 1, scopeGlow = null;
+// the line, as one thin column per pixel that reaches from the lowest to the highest the sound gets in there. drawing
+// it as one long jagged line looks the same, but kept a whole processor core busy and still managed only about 20
+// pictures a second
+function scopeLine(ctx, w, h, thick) {
+  const n = visBuf ? visBuf.length : 0, per = (n - 1) / w;
+  const y = (v) => h / 2 - clamp(v * scopeGain, -1, 1) * h * 0.45;
+  if (!n) return ctx.fillRect(0, h / 2 - thick / 2, w, thick);
+  let from = y(visBuf[0]);
+  for (let c = 0; c < w; c++) {
+    const end = Math.min((c + 1) * per, n - 1), i = Math.min(end | 0, n - 2);
+    const to = y(visBuf[i] + (visBuf[i + 1] - visBuf[i]) * (end - i));
+    let top = Math.min(from, to), low = Math.max(from, to);
+    for (let j = Math.ceil(c * per); j < end; j++) { const p = y(visBuf[j]); if (p < top) top = p; if (p > low) low = p; }
+    ctx.fillRect(c + 0.5 - thick / 2, top - thick / 2, thick, low - top + thick);
+    from = to;
+  }
+}
+// gives back how loud the loudest bit of the picture is
 function drawScope() {
   const cv = $('#visCanvas');
-  if (!cv) return;
+  if (!cv) return 0;
   const dpr = window.devicePixelRatio || 1;
   const w = Math.round(cv.clientWidth * dpr), h = Math.round(cv.clientHeight * dpr);
-  if (!w || !h) return;
+  if (!w || !h) return 0;
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
   const an = getAnalyser();
   const x = cv.getContext('2d');
@@ -612,27 +672,27 @@ function drawScope() {
   let peak = 0;
   if (visBuf) for (let i = 0; i < visBuf.length; i++) peak = Math.max(peak, Math.abs(visBuf[i]));
   const want = peak > 0.01 ? 0.85 / Math.max(peak, 0.12) : 1;
-  scopeGain += (want - scopeGain) * 0.08;
-  x.save();
-  x.shadowColor = rgba('lamp', 0.9);
-  x.shadowBlur = 10 * dpr;
-  x.strokeStyle = C.hi;
-  x.lineWidth = 2 * dpr;
-  x.beginPath();
-  const n = visBuf ? visBuf.length : 2;
-  for (let i = 0; i < n; i++) {
-    const v = visBuf ? clamp(visBuf[i] * scopeGain, -1, 1) : 0;
-    const px = (i / (n - 1)) * W, py = H / 2 - v * H * 0.45;
-    i ? x.lineTo(px, py) : x.moveTo(px, py);
-  }
-  x.stroke();
-  x.restore();
+  scopeGain += (want - scopeGain) * (still('scope') ? 1 : 0.08);
+  // the glow is the same line on a tiny canvas, stretched back up, which leaves it soft
+  const k = 1 / (5 * dpr), gw = Math.ceil(W * k), gh = Math.ceil(H * k);
+  scopeGlow ||= document.createElement('canvas');
+  if (scopeGlow.width !== gw || scopeGlow.height !== gh) { scopeGlow.width = gw; scopeGlow.height = gh; }
+  const g = scopeGlow.getContext('2d');
+  g.clearRect(0, 0, gw, gh);
+  g.fillStyle = rgba('lamp', 0.9);
+  scopeLine(g, gw, gh, 1);
+  x.globalAlpha = 0.32;
+  x.drawImage(scopeGlow, 0, 0, gw / k, gh / k);
+  x.globalAlpha = 1;
+  x.fillStyle = C.hi;
+  scopeLine(x, W, H, 2 * dpr);
   x.fillStyle = rgba('rgb', 0.55);
   x.font = `${12 * dpr}px Consolas, monospace`;
   x.fillText('CH1  0.5V/DIV', 10 * dpr, 18 * dpr);
   const rate = ac ? `${(ac.sampleRate / 1000).toFixed(1)}kHz` : '';
   x.fillText(rate, W - x.measureText(rate).width - 10 * dpr, H - 10 * dpr);
-  x.fillText(P.playing ? 'RUN' : 'HOLD', W - 44 * dpr, 18 * dpr);
+  x.fillText(P.playing && !still('scope') ? 'RUN' : 'HOLD', W - 44 * dpr, 18 * dpr);
+  return peak;
 }
 
 // ---- aperture: the 8 blades push out with the music, like a speaker cone, and the whole thing turns ----
@@ -889,7 +949,8 @@ function drawCassette(dt, real = dt) {
   $('#capL')?.setAttribute('transform', `rotate(${NP.cap.toFixed(1)})`);
   $('#capR')?.setAttribute('transform', `rotate(${(-NP.cap).toFixed(1)})`);
   const [anL, anR] = getChannelAnalysers();
-  const L = P.playing ? channelLevel(anL) : SILENT, R = P.playing ? channelLevel(anR) : SILENT;
+  const live = P.playing && !still('deck');
+  const L = live ? channelLevel(anL) : SILENT, R = live ? channelLevel(anR) : SILENT;
   // needles swing up quickly and settle back a little slower, at the same speed whatever the frame rate
   const swing = (n, to) => n + (to - n) * (1 - Math.exp(-Math.min(dt, 0.1) / (to > n ? 0.06 : 0.12)));
   NP.vuL = swing(NP.vuL, L.lvl);
@@ -924,6 +985,12 @@ document.addEventListener('view', (e) => {
     Object.assign(CAS, { lastU: P.cur, lastT: decks[A].currentTime || 0, wind: null, hand: 0 });
     renderNp();
   } else { stopVis(); if (NP.edit) NP.edit = false; }
+});
+// LIGHT went on or off, or the window came back from the tray (what played meanwhile isn't a jump either)
+document.addEventListener('moves', () => {
+  if (view !== 'np') return;
+  Object.assign(CAS, { lastU: P.cur, lastT: decks[A].currentTime || 0, wind: null, hand: 0 });
+  startVis();
 });
 // the drawn displays use the theme's colours, so they get drawn again
 document.addEventListener('theme', () => { if (view === 'np') renderNp(); });

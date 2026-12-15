@@ -99,6 +99,9 @@ async function createWindow() {
     if (mode === 'mini') openMini();
     else showTray();
   });
+  // in the tray, minimised or behind the mini player nobody sees this window, but it isn't slowed down there (see
+  // backgroundThrottling), so the page gets told: it stops drawing until it's back. the music doesn't notice
+  for (const e of ['show', 'hide', 'minimize', 'restore']) win.on(e, () => { if (!win.isDestroyed()) win.webContents.send('awake', win.isVisible() && !win.isMinimized()); });
   win.loadURL(`http://127.0.0.1:${port}/`);
 }
 
@@ -136,9 +139,17 @@ function trayMenu() {
   ]);
 }
 
+// a Mac's menu bar wants it a bit bigger, and sharp on its finer screens too
+function trayIcon() {
+  const src = nativeImage.createFromPath(ICON);
+  if (process.platform !== 'darwin') return src.resize({ width: 16, height: 16 });
+  const i = nativeImage.createEmpty();
+  for (const n of [1, 2]) i.addRepresentation({ scaleFactor: n, width: 18 * n, height: 18 * n, buffer: src.resize({ width: 18 * n, height: 18 * n, quality: 'best' }).toPNG() });
+  return i;
+}
 function showTray() {
   if (tray) return;
-  tray = new Tray(nativeImage.createFromPath(ICON).resize({ width: 16, height: 16 }));
+  tray = new Tray(trayIcon());
   tray.setToolTip('Aperture Tunes');
   tray.setContextMenu(trayMenu());
   tray.on('click', showMain);
@@ -230,6 +241,8 @@ ipcMain.handle('open-path', (e, p) => {
 ipcMain.handle('open-output', () => (fs.existsSync(OUTPUT) ? shell.openPath(OUTPUT) : 'Nothing processed yet'));
 
 app.on('second-instance', showMain);
+// a Mac: clicking the app in the dock brings the window back from the tray or the mini player
+app.on('activate', () => { if (tray || mini) showMain(); });
 app.on('before-quit', () => { quitting = true; });
 app.whenReady().then(createWindow);
 app.on('window-all-closed', () => app.quit());

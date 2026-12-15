@@ -32,15 +32,30 @@ Amber is the default look, and blue is one click away in the options.
 
 Grab the newest version from the [Releases](https://github.com/M33RK4/aperture-tunes/releases) page.
 
-Run **`Aperture Tunes Setup.exe`**. It asks where you want it and whether you'd like a desktop shortcut, and that's it. If you've got **`Aperture Tunes Portable.exe`** instead, just double-click it. Nothing gets installed, it just takes a little longer to start each time.
+You need a 64-bit PC with Windows or Linux, or a Mac with macOS 13 (Ventura) or newer. The player works fine offline. The tagger and the lyric downloads need internet, since they look things up online.
 
-The first time you open it, it asks for a username. That's only for the screen and it stays on your PC.
+| You have | Get this |
+|---|---|
+| Windows | **`Aperture Tunes Setup.exe`** |
+| Windows, without installing | **`Aperture Tunes Portable.exe`** |
+| Ubuntu, Linux Mint, Debian | **`Aperture Tunes Setup.deb`** |
+| Any other Linux | **`Aperture Tunes Portable.tar.gz`** |
+| A Mac with an M1 or newer | **`Aperture Tunes Mac (Apple Silicon).zip`** |
+| An older Mac | **`Aperture Tunes Mac (Intel).zip`** |
 
-**Updating** from an older version is the same thing: run the new Setup over the old one (or use the new portable file instead of the old one). Your library, playlists, settings and listening stats are kept in their own folder, so nothing gets lost. Once you're on 2.1, the app lets you know by itself when there's a newer version.
+(GitHub puts dots where the spaces are in those names, that's fine.)
 
-Every time it starts there's a short boot screen: the old terminal powers up, the logo rolls in across the name like in the Portal intro and it runs through your music before saying welcome back. Press any key or click to skip it, or turn it off in the options under **BOOT SCREEN**.
+The first time you open it, it asks for a username. That's only for the screen and it stays on your computer.
 
-### ⚠ Security warning (for the antivirus protections)
+**Updating** from an older version is the same thing: install the new version over the old one (or use the new portable file instead of the old one). Your library, playlists, settings and listening stats are kept in their own folder, so nothing gets lost. Once you're on 2.1, the app lets you know by itself when there's a newer version.
+
+Every time it starts there's a short boot screen: the old terminal powers up, the logo rolls in across the name like in the Portal intro and it runs through your music before saying welcome back. Press any key or click to skip it, or turn it off in the options under **LOOK**.
+
+### On Windows
+
+Run the Setup. It asks where you want it and whether you'd like a desktop shortcut, and that's it. The portable one doesn't install anything: just double-click it, it only takes a little longer to start each time.
+
+#### ⚠ Security warning (for the antivirus protections)
 
 Windows will probably show a **"Windows protected your PC"** screen the first time. That's because the app isn't "signed", and signing costs money that doesn't make sense for a hobby project. To open it anyway:
 
@@ -48,13 +63,46 @@ Windows will probably show a **"Windows protected your PC"** screen the first ti
 
 Some antivirus programs might be suspicious of it for the same reason. Only do this if you got the file straight from me.
 
-**You'll need** a 64-bit Windows PC. The player works fine offline. The tagger and the lyric downloads need internet, since they look things up online.
+### On Linux
+
+**Ubuntu, Linux Mint, Debian and their relatives:** double-click the `.deb`, or install it in a terminal from the folder it's in:
+
+```
+sudo apt install ./Aperture*Setup.deb
+```
+
+It shows up in your app menu. To remove it again: `sudo apt remove aperture-tunes`.
+
+**Anything else (Fedora, Arch...):** unpack the `.tar.gz` wherever you like and start `aperture-tunes` in there. `./add-to-menu.sh` puts it in your app menu.
+
+**Keeping it playing in the tray** needs a desktop that has one. If the icon doesn't show up, just start the app again and the window comes back.
+
+### On a Mac
+
+The Mac version is put together without a Mac, so it's the least tested of the three. If something's off, tell me.
+
+1. Double-click the zip and drag **Aperture Tunes** into your **Applications** folder.
+2. The app isn't signed by Apple (that costs money every year), so macOS will say it's damaged or can't be checked. If you got it from the Releases page, it isn't damaged (if you didn't, delete it). Open **Terminal**, paste this and press Enter:
+
+   ```
+   xattr -cr "/Applications/Aperture Tunes.app"
+   ```
+
+3. Open it like any other app. You only have to do this once (and again after an update).
+
+If it still doesn't open, run this too:
+
+```
+codesign --force --deep --sign - "/Applications/Aperture Tunes.app"
+```
+
+Wherever this README says **Ctrl**, it's **Cmd** on a Mac.
 
 ---
 
 ## The music player
 
-When you open it you land in your **library**, which is everything in your Windows Music folder. If your music lives somewhere else, go to **⚙ OPTIONS** at the bottom of the side menu and hit **[ ADD FOLDER ]**. You can add as many folders as you like, and it checks them for new songs every time you open the app.
+When you open it you land in your **library**, which is everything in your Music folder. If your music lives somewhere else, go to **⚙ OPTIONS** at the bottom of the side menu and hit **[ ADD FOLDER ]**. You can add as many folders as you like, and it checks them for new songs every time you open the app.
 
 ### Finding and picking songs
 
@@ -107,7 +155,7 @@ In the **LYRICS** panel, if the lyrics have timings, the line being sung lights 
 
 ### Controls
 
-The player bar at the bottom has shuffle, previous, play/pause, next and repeat (click repeat again for **repeat one**, it shows a little 1), plus the seek bar and volume. **Space** plays and pauses, **Ctrl + ← / →** skips, and your keyboard's media keys work too.
+The player bar at the bottom has shuffle, previous, play/pause, next and repeat (click repeat again for **repeat one**, it shows a little 1), plus the seek bar and volume. **Space** plays and pauses, **Ctrl + ← / →** skips, and your keyboard's media keys work too. **▼ HIDE** on the right puts the whole bar away when you want more room (the music keeps playing), and the **▲ PLAYER** tab in the corner brings it back.
 
 If you turn on the **SLEEP TIMER** in the options, a little moon shows up next to EQ. Pick 15 minutes up to 2 hours, or the end of the song that's playing, and the music fades out and stops on its own.
 
@@ -133,22 +181,29 @@ Listening time is counted from version 2.0.0 on. Play counts from before that ca
 
 ### Options
 
-Everything's under **⚙ OPTIONS** at the bottom of the side menu:
+Everything's under **⚙ OPTIONS** at the bottom of the side menu, sorted into six sections. If you can't find something, type it into the search box at the top ("clock", "tray", "colour"...).
 
-- **Music folders** and **[ RESCAN LIBRARY ]**.
-- **Now playing:** **[ ARRANGE NOW PLAYING ]** takes you straight to arranging its panels (explained above).
-- **Lyrics:** download the missing ones, or only use what's in the file.
-- **Crossfade:** fades one song into the next, anywhere from 0 to 12 seconds. Some songs are made to run straight into each other though, so you can tick **NO FADE BETWEEN SONGS OF AN ALBUM THAT PLAY IN ORDER**, or use **[ + ADD EXCEPTION ]** for any two songs that should always go straight from one to the other (like Parabol → Parabola). Those play back to back with no fade and no gap. With crossfade off, every song goes straight into the next one with no gap at all.
-- **Same loudness:** quiet and loud songs play at about the same volume, so you're not reaching for the volume between songs from different places. Every song gets measured the first time it plays (the next one in the queue gets measured while the current one plays), and a song is never turned up so far that it would crackle.
-- **When closing the window:** quit, keep playing in the **tray** by the clock, or switch to a **mini player** you can drag anywhere. It stays on top of other windows unless you unpin it.
-- **Screen colour:** amber like the old lab terminals, or blue like the other portal (it's the actual blue portal colour from the game).
-- **Screen effects:** **FULL**, or **LIGHTER** if the app is working your graphics card harder than you'd like (it shows up as GPU in Task Manager). Lighter keeps the scanlines, the HUD and the turning record, but draws them in a way that takes a lot less work: the rolling glow looks a little different and the HUD moves a bit less smoothly.
-- **Cover art colours:** tinted to match the screen, or their original colours. Hovering over a cover always shows its real colours.
-- **Window buttons:** on the left or the right. The clock and logo swap sides with them.
-- **Hide the mouse:** the pointer disappears after 3, 5 or 10 seconds of not moving over the app (or never), and comes back as soon as you move it.
-- **Sleep timer** and **Auto playlists:** show them or hide them, explained above.
-- **Boot screen:** the start-up screen, on or off.
-- **New versions:** when the app opens it checks GitHub, and if there's a newer version a little note shows up above OPTIONS. Clicking it opens the download page in your browser. The app never downloads anything by itself, and you can switch the check off.
+- **MUSIC:** your **music folders** and **[ RESCAN LIBRARY ]**, **lyrics** (download the missing ones, or only use what's in the file), and the **auto playlists**.
+- **SOUND:**
+  - **Crossfade** fades one song into the next, anywhere from 0 to 12 seconds. Some songs are made to run straight into each other though, so you can tick **NO FADE BETWEEN SONGS OF AN ALBUM THAT PLAY IN ORDER**, or use **[ + ADD EXCEPTION ]** for any two songs that should always go straight from one to the other (like Parabol → Parabola). Those play back to back with no fade and no gap. With crossfade off, every song goes straight into the next one with no gap at all.
+  - **Same loudness** plays quiet and loud songs at about the same volume, so you're not reaching for the volume between songs from different places. Every song gets measured the first time it plays (the next one in the queue gets measured while the current one plays), and a song is never turned up so far that it would crackle.
+  - **Sleep timer:** show or hide its button, explained above.
+- **LOOK:** amber like the old lab terminals or blue like the other portal (it's the actual blue portal colour from the game), covers tinted to match the screen or in their original colours (hovering over a cover always shows its real colours), **[ ARRANGE NOW PLAYING ]** to go straight to arranging its panels, and the boot screen.
+- **LIGHT MODE:** explained below.
+- **WINDOW:**
+  - **When closing the window:** quit, keep playing in the **tray** by the clock, or switch to a **mini player** you can drag anywhere. It stays on top of other windows unless you unpin it.
+  - **Window buttons** on the left or the right. The clock and logo swap sides with them.
+  - **Hide the mouse:** the pointer disappears after 3, 5 or 10 seconds of not moving over the app (or never), and comes back as soon as you move it.
+  - **New versions:** when the app opens it checks GitHub, and if there's a newer version a little note shows up above OPTIONS. Clicking it opens the download page in your browser. The app never downloads anything by itself, and you can switch the check off.
+- **ACCESSIBILITY:** **24-hour or 12-hour time** (14:05 or 2:05 PM) for the clock, the boot screen, the monthly reports and Wrapped, and a shortcut to light mode if things moving around bothers you.
+
+#### Light mode
+
+Anything that moves makes your computer draw the whole screen again, and that's nearly all the work this app does (it shows up as GPU in Task Manager). **LIGHT** looks the same, but nothing moves by itself, so it barely uses the processor and the graphics card.
+
+You choose what gets cut. Under **WHAT LIGHT KEEPS** there's a list of everything that moves (the oscilloscope, the rolling glow, the display of dots, the record, cassette and aperture, the turning logo, blinking, sliding, typed titles, the start-up animation and Wrapped). Tick what you want to keep, everything without a tick stands still. The bars next to them show how much work each one is, and **[ CUT EVERYTHING ]** and **[ KEEP EVERYTHING ]** do it in one go.
+
+While the app is in the tray or minimised it doesn't draw anything, in any mode.
 
 ---
 
@@ -213,7 +268,7 @@ Short version: nobody on the internet can get into your PC through Aperture Tune
 **Good to know**
 
 - **What goes online:** when the tagger looks up a song, its title and artist go to iTunes or MusicBrainz, and covers come from the Cover Art Archive. With lyric downloads on, the title, artist, album and length of the songs you play go to LRCLIB. With **New versions** on, it asks GitHub once each time it opens. Your username, library, playlists and listening stats never leave your PC.
-- **Only download it from the [Releases](https://github.com/M33RK4/aperture-tunes/releases) page.** The app isn't signed (see the ⚠ Security warning above), so Windows can't tell a real copy from one somebody changed.
+- **Only download it from the [Releases](https://github.com/M33RK4/aperture-tunes/releases) page.** The app isn't signed (see the ⚠ Security warning above), so your computer can't tell a real copy from one somebody changed.
 - **Keep it updated.** The app comes with its own copy of Chrome's engine (it's what plays your music and draws the screens), and newer versions of the app bring a newer one with its security fixes.
 
 ---
@@ -237,10 +292,12 @@ You need Node.js 18+. In this folder:
 
 ```
 npm install
-npm start        # run the app
-npm run dist     # build the .exe files into dist/
+npm start           # run the app
+npm run dist        # build the .exe files into dist/
+npm run dist:linux  # the .deb and .tar.gz
+npm run dist:mac    # the two Mac zips
 ```
 
-Tagged copies are written to `%TEMP%\aperture-tunes` while the app runs. Your username, settings, playlists and queue are kept in `%APPDATA%\Aperture Tunes\profile.json`, your listening history in `stats.json`, and the library index, cover cache, downloaded lyrics and song loudness measurements next to them.
+Tagged copies are written to `%TEMP%\aperture-tunes` while the app runs. Your username, settings, playlists and queue are kept in `%APPDATA%\Aperture Tunes\profile.json` (on Linux `~/.config/Aperture Tunes`, on a Mac `~/Library/Application Support/Aperture Tunes`), your listening history in `stats.json`, and the library index, cover cache, downloaded lyrics and song loudness measurements next to them.
 
 </details>

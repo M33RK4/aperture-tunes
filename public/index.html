@@ -145,29 +145,64 @@
 
       <div class="view" data-view="opts">
         <div class="ptitle"><span>APERTURE TUNES // OPTIONS</span><button class="cmd" id="optClose">[ X ]</button></div>
-        <div class="optlist">
-          <div class="opt"><div class="k">MUSIC FOLDERS<small>Everything in these folders shows up in your library.</small></div><div class="folders">
-            <div id="optFolders"></div>
-            <div class="seg2" style="margin-top:6px"><button class="cmd" id="optAddFolder">[ ADD FOLDER ]</button><button class="cmd" id="optRescan">[ RESCAN LIBRARY ]</button></div></div></div>
-          <div class="opt"><div class="k">NOW PLAYING<small>Album art, oscilloscope, aperture, cassette, song info, lyrics and up next are panels you arrange yourself, as many as you like next to each other. [ LAYOUT ] on the NOW PLAYING screen, or right-click a panel there.</small></div><div class="seg2"><button class="cmd" id="optNpArrange">[ ARRANGE NOW PLAYING ]</button></div></div>
-          <div class="opt"><div class="k">LYRICS<small>Lyrics saved in the file always come first. Downloads need internet, and they're kept so they show offline next time.</small></div><div class="seg2" id="optLyr"><button class="cmd" data-lyr="1">[ DOWNLOAD THE MISSING ONES ]</button><button class="cmd" data-lyr="0">[ ONLY FROM THE FILE ]</button></div></div>
-          <div class="opt"><div class="k">CROSSFADE<small>Fades one song into the next, except where you say not to.</small></div><div class="xf">
-            <div class="slider"><div class="track" id="optFade"><div class="fill"></div><div class="knob"></div></div><span id="optFadeNum"></span></div>
-            <label class="check"><input type="checkbox" id="optXfAlbum"><span></span>NO FADE BETWEEN SONGS OF AN ALBUM THAT PLAY IN ORDER</label>
-            <div class="exk">EXCEPTIONS // THESE PLAY STRAIGHT INTO EACH OTHER, NO FADE</div>
-            <div id="optXfList"></div>
-            <div><button class="cmd hot bx" id="optXfAdd">[ + ADD EXCEPTION ]</button></div></div></div>
-          <div class="opt"><div class="k">SAME LOUDNESS<small>Quiet and loud songs play at about the same volume. Each song gets measured the first time it plays.</small></div><div class="seg2" id="optLoud"><button class="cmd" data-loud="1">[ ON ]</button><button class="cmd" data-loud="0">[ OFF ]</button></div></div>
-          <div class="opt"><div class="k">WHEN CLOSING THE WINDOW</div><div class="seg2" id="optClosing"><button class="cmd" data-close="quit">[ QUIT ]</button><button class="cmd" data-close="tray">[ KEEP PLAYING IN TRAY ]</button><button class="cmd" data-close="mini">[ OPEN MINI PLAYER ]</button></div></div>
-          <div class="opt"><div class="k">SCREEN COLOUR<small>Aperture's two colours: amber like the old lab terminals, or blue like the other portal.</small></div><div class="seg2" id="optTheme"><button class="cmd" data-theme="amber">[ AMBER ]</button><button class="cmd" data-theme="blue">[ BLUE ]</button></div></div>
-          <div class="opt"><div class="k">SCREEN EFFECTS<small>LIGHTER keeps the scanlines, the HUD and the turning record, but uses a lot less of the graphics card. The rolling glow looks a little different and the HUD moves less smoothly.</small></div><div class="seg2" id="optFx"><button class="cmd" data-fx="0">[ FULL ]</button><button class="cmd" data-fx="1">[ LIGHTER ]</button></div></div>
-          <div class="opt"><div class="k">COVER ART COLOURS<small>Hovering a cover always shows its real colours.</small></div><div class="seg2" id="optTint"><button class="cmd" data-tint="1">[ AMBER TINT ]</button><button class="cmd" data-tint="0">[ ORIGINAL COLOURS ]</button></div></div>
-          <div class="opt"><div class="k">WINDOW BUTTONS</div><div class="seg2"><button class="cmd" data-side="left">[ LEFT ]</button><button class="cmd" data-side="right">[ RIGHT ]</button></div></div>
-          <div class="opt"><div class="k">HIDE THE MOUSE<small>The pointer disappears when you leave it still over the app, and comes back as soon as you move it.</small></div><div class="seg2" id="optMouse"><button class="cmd" data-mouse="3">[ AFTER 3 SEC ]</button><button class="cmd" data-mouse="5">[ 5 SEC ]</button><button class="cmd" data-mouse="10">[ 10 SEC ]</button><button class="cmd" data-mouse="0">[ NEVER ]</button></div></div>
-          <div class="opt"><div class="k">SLEEP TIMER<small>Adds a button to the player bar that stops the music after a while.</small></div><div class="seg2" id="optSleep"><button class="cmd" data-sleep="1">[ SHOW IT ]</button><button class="cmd" data-sleep="0">[ HIDE IT ]</button></div></div>
-          <div class="opt"><div class="k">AUTO PLAYLISTS<small>MOST PLAYED, RECENTLY ADDED and NOT PLAYED LATELY in the side menu. They keep themselves up to date.</small></div><div class="seg2" id="optAuto"><button class="cmd" data-auto="1">[ SHOW THEM ]</button><button class="cmd" data-auto="0">[ HIDE THEM ]</button></div></div>
-          <div class="opt"><div class="k">BOOT SCREEN<small>The terminal start-up when you open the app. Any key or click skips it.</small></div><div class="seg2" id="optBoot"><button class="cmd" data-boot="1">[ ON ]</button><button class="cmd" data-boot="0">[ OFF ]</button></div></div>
-          <div class="opt"><div class="k">NEW VERSIONS<small>Checks GitHub when the app opens and tells you when there's a new version. It never downloads anything by itself.</small></div><div class="seg2" id="optUpd"><button class="cmd" data-upd="1">[ TELL ME ]</button><button class="cmd" data-upd="0">[ DON'T CHECK ]</button></div></div>
+        <div class="optpage">
+          <div class="optnav" id="optNav">
+            <input id="optFind" type="search" placeholder="Search the options" spellcheck="false" autocomplete="off" aria-label="Search the options">
+            <button data-sec="music"><b>MUSIC</b><small>Folders, lyrics, playlists</small></button>
+            <button data-sec="sound"><b>SOUND</b><small>Crossfade, loudness, sleep</small></button>
+            <button data-sec="look"><b>LOOK</b><small>Colours, covers, NOW PLAYING</small></button>
+            <button data-sec="light"><b>LIGHT MODE</b><small>What moves and what doesn't</small></button>
+            <button data-sec="window"><b>WINDOW</b><small>Closing, mouse, new versions</small></button>
+            <button data-sec="access"><b>ACCESSIBILITY</b><small>Clock, less movement</small></button>
+          </div>
+          <div class="optlist" id="optList">
+            <section data-sec="music">
+            <h3>MUSIC</h3>
+            <div class="opt" data-find="library scan songs path location"><div class="k">MUSIC FOLDERS<small>Everything in these folders shows up in your library.</small></div><div class="folders">
+              <div id="optFolders"></div>
+              <div class="seg2" style="margin-top:6px"><button class="cmd" id="optAddFolder">[ ADD FOLDER ]</button><button class="cmd" id="optRescan">[ RESCAN LIBRARY ]</button></div></div></div>
+            <div class="opt" data-find="download internet text karaoke"><div class="k">LYRICS<small>Lyrics saved in the file always come first. Downloads need internet, and they're kept so they show offline next time.</small></div><div class="seg2" id="optLyr"><button class="cmd" data-lyr="1">[ DOWNLOAD THE MISSING ONES ]</button><button class="cmd" data-lyr="0">[ ONLY FROM THE FILE ]</button></div></div>
+            <div class="opt" data-find="most played recently added side menu"><div class="k">AUTO PLAYLISTS<small>MOST PLAYED, RECENTLY ADDED and NOT PLAYED LATELY in the side menu. They keep themselves up to date.</small></div><div class="seg2" id="optAuto"><button class="cmd" data-auto="1">[ SHOW THEM ]</button><button class="cmd" data-auto="0">[ HIDE THEM ]</button></div></div>
+            </section>
+            <section data-sec="sound">
+            <h3>SOUND</h3>
+            <div class="opt" data-find="fade gapless transition mix"><div class="k">CROSSFADE<small>Fades one song into the next, except where you say not to.</small></div><div class="xf">
+              <div class="slider"><div class="track" id="optFade"><div class="fill"></div><div class="knob"></div></div><span id="optFadeNum"></span></div>
+              <label class="check"><input type="checkbox" id="optXfAlbum"><span></span>NO FADE BETWEEN SONGS OF AN ALBUM THAT PLAY IN ORDER</label>
+              <div class="exk">EXCEPTIONS // THESE PLAY STRAIGHT INTO EACH OTHER, NO FADE</div>
+              <div id="optXfList"></div>
+              <div><button class="cmd hot bx" id="optXfAdd">[ + ADD EXCEPTION ]</button></div></div></div>
+            <div class="opt" data-find="volume normalize replaygain level"><div class="k">SAME LOUDNESS<small>Quiet and loud songs play at about the same volume. Each song gets measured the first time it plays.</small></div><div class="seg2" id="optLoud"><button class="cmd" data-loud="1">[ ON ]</button><button class="cmd" data-loud="0">[ OFF ]</button></div></div>
+            <div class="opt" data-find="stop night"><div class="k">SLEEP TIMER<small>Adds a button to the player bar that stops the music after a while.</small></div><div class="seg2" id="optSleep"><button class="cmd" data-sleep="1">[ SHOW IT ]</button><button class="cmd" data-sleep="0">[ HIDE IT ]</button></div></div>
+            </section>
+            <section data-sec="look">
+            <h3>LOOK</h3>
+            <div class="opt" data-find="color theme amber orange blue"><div class="k">SCREEN COLOUR<small>Aperture's two colours: amber like the old lab terminals, or blue like the other portal.</small></div><div class="seg2" id="optTheme"><button class="cmd" data-theme="amber">[ AMBER ]</button><button class="cmd" data-theme="blue">[ BLUE ]</button></div></div>
+            <div class="opt" data-find="color album tint original"><div class="k">COVER ART COLOURS<small>Hovering a cover always shows its real colours.</small></div><div class="seg2" id="optTint"><button class="cmd" data-tint="1">[ AMBER TINT ]</button><button class="cmd" data-tint="0">[ ORIGINAL COLOURS ]</button></div></div>
+            <div class="opt" data-find="layout panels arrange"><div class="k">NOW PLAYING<small>Album art, oscilloscope, aperture, cassette, song info, lyrics and up next are panels you arrange yourself, as many as you like next to each other. [ LAYOUT ] on the NOW PLAYING screen, or right-click a panel there.</small></div><div class="seg2"><button class="cmd" id="optNpArrange">[ ARRANGE NOW PLAYING ]</button></div></div>
+            <div class="opt" data-find="start up startup animation intro"><div class="k">BOOT SCREEN<small>The terminal start-up when you open the app. Any key or click skips it.</small></div><div class="seg2" id="optBoot"><button class="cmd" data-boot="1">[ ON ]</button><button class="cmd" data-boot="0">[ OFF ]</button></div></div>
+            </section>
+            <section data-sec="light">
+            <h3>LIGHT MODE</h3>
+            <div class="opt" data-find="light mode lite cpu gpu processor graphics card performance slow fan battery motion animation"><div class="k">SCREEN EFFECTS<small>LIGHT looks the same, but nothing moves, so it barely uses the processor and the graphics card. FULL has every animation.</small></div><div class="seg2" id="optFx"><button class="cmd" data-fx="0">[ FULL ]</button><button class="cmd" data-fx="1">[ LIGHT ]</button></div></div>
+            <div class="opt wide" data-find="cut keep light mode cpu gpu animation glow dots record cassette aperture oscilloscope lyrics typing cursor boot wrapped"><div class="k">WHAT LIGHT KEEPS<small>Tick what you want to keep moving. Everything without a tick gets cut. The bars show how much work each one is for your PC.</small></div><div class="xf">
+              <div class="keepall"><button class="cmd bx" data-keepall="0">[ CUT EVERYTHING ]</button><button class="cmd bx" data-keepall="1">[ KEEP EVERYTHING ]</button><span id="optKeepSay"></span></div>
+              <div class="keeps" id="optKeep"></div></div></div>
+            </section>
+            <section data-sec="window">
+            <h3>WINDOW</h3>
+            <div class="opt" data-find="tray quit exit mini player background"><div class="k">WHEN CLOSING THE WINDOW</div><div class="seg2" id="optClosing"><button class="cmd" data-close="quit">[ QUIT ]</button><button class="cmd" data-close="tray">[ KEEP PLAYING IN TRAY ]</button><button class="cmd" data-close="mini">[ OPEN MINI PLAYER ]</button></div></div>
+            <div class="opt" data-find="close minimize left right"><div class="k">WINDOW BUTTONS</div><div class="seg2"><button class="cmd" data-side="left">[ LEFT ]</button><button class="cmd" data-side="right">[ RIGHT ]</button></div></div>
+            <div class="opt" data-find="pointer cursor"><div class="k">HIDE THE MOUSE<small>The pointer disappears when you leave it still over the app, and comes back as soon as you move it.</small></div><div class="seg2" id="optMouse"><button class="cmd" data-mouse="3">[ AFTER 3 SEC ]</button><button class="cmd" data-mouse="5">[ 5 SEC ]</button><button class="cmd" data-mouse="10">[ 10 SEC ]</button><button class="cmd" data-mouse="0">[ NEVER ]</button></div></div>
+            <div class="opt" data-find="update updates github download latest release notification"><div class="k">NEW VERSIONS<small>Checks GitHub when the app opens and tells you above OPTIONS when there's a new version. It never downloads anything by itself.</small></div><div class="seg2" id="optUpd"><button class="cmd" data-upd="1">[ TELL ME ]</button><button class="cmd" data-upd="0">[ DON'T CHECK ]</button></div></div>
+            </section>
+            <section data-sec="access">
+            <h3>ACCESSIBILITY</h3>
+            <div class="opt" data-find="clock 12h 24h am pm hour format"><div class="k">TIME FORMAT<small>How times are written everywhere in the app: the clock at the top, the boot screen, the monthly reports and Wrapped.</small></div><div class="seg2" id="optClock"><button class="cmd" data-clock="0">[ 24-HOUR // 14:05 ]</button><button class="cmd" data-clock="1">[ 12-HOUR // 2:05 PM ]</button></div></div>
+            <div class="opt" data-find="motion animation sick dizzy reduce"><div class="k">LESS MOVEMENT<small>LIGHT MODE stops everything that moves by itself, and you choose what stays.</small></div><div class="seg2"><button class="cmd" data-sec="light">[ OPEN LIGHT MODE ]</button></div></div>
+            </section>
+            <div class="optnone" id="optNone" hidden></div>
+          </div>
         </div>
       </div>
 
@@ -213,8 +248,9 @@
         </div>
         <div class="seek"><span id="pbCur">0:00</span><div class="track" id="pbSeek"><div class="fill"></div><div class="knob"></div></div><span id="pbDur">0:00</span></div>
       </div>
-      <div class="vol"><button class="ib sleepb" id="pbSleep" title="Sleep timer" hidden></button><button class="ib eqb" id="pbEq" title="Equalizer">EQ</button><button class="ib" id="pbMute" title="Mute"><svg viewBox="0 0 14 14"><path d="M2 5h3l3-3v10l-3-3H2zM10 4.5a3.5 3.5 0 010 5M11.5 3a5.5 5.5 0 010 8"/></svg></button><div class="track" id="pbVol"><div class="fill"></div><div class="knob"></div></div></div>
+      <div class="vol"><button class="ib sleepb" id="pbSleep" title="Sleep timer" hidden></button><button class="ib eqb" id="pbEq" title="Equalizer">EQ</button><button class="ib" id="pbMute" title="Mute"><svg viewBox="0 0 14 14"><path d="M2 5h3l3-3v10l-3-3H2zM10 4.5a3.5 3.5 0 010 5M11.5 3a5.5 5.5 0 010 8"/></svg></button><div class="track" id="pbVol"><div class="fill"></div><div class="knob"></div></div><button class="barhide" id="pbHide" title="Put the player away, so there's more room. The music keeps playing">&#9660; HIDE</button></div>
     </div>
+    <button class="bartab" id="pbShow" title="Bring the player back">&#9650; PLAYER</button>
 
     <div class="fb" id="fb" hidden>
       <div class="fb-title"><span id="fbTitle">APERTURE TUNES // FILE ACCESS TERMINAL</span><button class="cmd" id="fbClose">[ X ]</button></div>
@@ -321,6 +357,7 @@
   </template>
 
   <script src="app.js"></script>
+  <script src="options.js"></script>
   <script src="boot.js"></script>
   <script src="player.js"></script>
   <script src="loudness.js"></script>

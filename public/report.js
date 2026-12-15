@@ -57,7 +57,7 @@ function observations(D, prev, top) {
   if (total >= 10) {
     const night = D.hours.slice(0, 5).reduce((a, b) => a + b, 0), evening = D.hours.slice(18).reduce((a, b) => a + b, 0), morning = D.hours.slice(5, 12).reduce((a, b) => a + b, 0);
     if (pct(night, total) >= 20) out.push(`${pct(night, total)}% of your listening happened between midnight and 5. Sleep is also a valid test.`);
-    else if (pct(evening, total) >= 50) out.push(`${pct(evening, total)}% of your listening happened after 18:00. The music gets better after dark, apparently.`);
+    else if (pct(evening, total) >= 50) out.push(`${pct(evening, total)}% of your listening happened after ${dayHour(18)}. The music gets better after dark, apparently.`);
     else if (pct(morning, total) >= 40) out.push(`${pct(morning, total)}% of your listening happened before noon. An early test subject. Noted.`);
   }
   if (prev && prev.sec > 600) {
@@ -117,7 +117,7 @@ function renderReport() {
     </div>
     <div class="rep-charts">
       <div class="chart"><div class="ch">MINUTES PER DAY // ${MONTH_NAMES[D.m - 1]}</div><div class="bars">${D.perDay.map((s, d) => `<i style="height:${Math.max(s ? 3 : 0, (s / maxD) * 100)}%" title="${d + 1} ${MONTH_NAMES[D.m - 1].slice(0, 3)}: ${Math.round(s / 60)} min"></i>`).join('')}</div></div>
-      <div class="chart"><div class="ch">WHEN YOU LISTEN</div><div class="hours">${D.hours.map((h, i) => `<i class="${h === maxH && h ? 'hi' : ''}" style="height:${Math.max(h ? 3 : 0, (h / maxH) * 100)}%" title="${String(i).padStart(2, '0')}:00 // ${plural(h, 'play')}"></i>`).join('')}</div><div class="hlab"><span>00</span><span>06</span><span>12</span><span>18</span><span>23</span></div></div>
+      <div class="chart"><div class="ch">WHEN YOU LISTEN</div><div class="hours">${D.hours.map((h, i) => `<i class="${h === maxH && h ? 'hi' : ''}" style="height:${Math.max(h ? 3 : 0, (h / maxH) * 100)}%" title="${dayHour(i)} // ${plural(h, 'play')}"></i>`).join('')}</div><div class="hlab">${dayAxis()}</div></div>
     </div>`;
 }
 $('#statsBody').addEventListener('click', (e) => {

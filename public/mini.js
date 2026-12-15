@@ -15,7 +15,7 @@ function typeText(el, to) {
   el.dataset.txt = to;
   const token = {};
   typing.set(el, token);
-  if (first || document.hidden) { el.textContent = to; return; }
+  if (first || document.hidden || (state.fx?.includes('lightfx') && !state.fx.includes('keep-type'))) { el.textContent = to; return; }
   const t0 = performance.now(), tDel = Math.min(320, from.length * 18), tAdd = Math.min(720, to.length * 38);
   el.classList.add('typing');
   const step = (now) => {
@@ -33,7 +33,10 @@ function draw() {
   typeText($('#mTitle'), state.title || 'Nothing playing');
   typeText($('#mArtist'), state.artist || '');
   document.documentElement.classList.toggle('blue', state.theme === 'blue');
-  document.documentElement.classList.toggle('lightfx', !!state.lightFx);
+  // LIGHT, and what it keeps (fxClasses in app.js)
+  const root = document.documentElement.classList;
+  root.remove(...[...root].filter((c) => c === 'lightfx' || c.startsWith('keep-')));
+  root.add(...(state.fx || []));
   const img = $('#mArt img');
   if (state.cover) { if (img.getAttribute('src') !== state.cover) img.src = state.cover; } else img.removeAttribute('src');
   document.body.classList.toggle('truecolor', state.tint === false);
