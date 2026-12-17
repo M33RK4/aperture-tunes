@@ -20,7 +20,7 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 // a Mac uses Cmd where everyone else uses Ctrl
 const onMac = /^mac/i.test(navigator.platform);
 
-// the colours canvases and drawn svgs use. the css has the same two sets (see html.blue in style.css)
+// the colours canvases and drawn svgs use. the css has the same sets (see html.blue, html.pink and html.purple in style.css)
 const THEMES = {
   amber: {
     main: '#f5a31a', hi: '#ffc93c', dim: '#8c5c14', word: '#ffd52a', lit: '#fff1b8', on: '#120c03', red: '#ff5a3c',
@@ -33,7 +33,21 @@ const THEMES = {
     panel: '#08131f', mid: '#0b1828', deep: '#040a12', deeper: '#040910', deepest: '#03070d', dark2: '#050d17', dark3: '#050e18', dark4: '#061019', tape: '#12304f',
     rgb: '64,160,255', glow: '80,170,255', lamp: '90,175,255', hi2: '140,205,255', hi3: '150,210,255', hi4: '154,212,255',
   },
+  // a neon sign in the rain: hot pink on a dark wine red
+  pink: {
+    main: '#f8408a', hi: '#ff8cc0', dim: '#932655', word: '#ffa6d0', lit: '#ffe4f0', on: '#17040c', red: '#ff5a3c',
+    panel: '#240a17', mid: '#2f0e1f', deep: '#16060e', deeper: '#12050b', deepest: '#0e0409', dark2: '#1c0812', dark3: '#1e0913', dark4: '#200914', tape: '#4d1530',
+    rgb: '248,64,138', glow: '252,72,142', lamp: '255,90,150', hi2: '255,140,192', hi3: '255,155,200', hi4: '255,150,196',
+  },
+  // magenta and violet, glowing in the dark
+  purple: {
+    main: '#dc5af0', hi: '#f590ff', dim: '#7e2f92', word: '#f9b0ff', lit: '#fde8ff', on: '#11041a', red: '#ff5a3c',
+    panel: '#1a0a22', mid: '#24102e', deep: '#10061a', deeper: '#0d0515', deepest: '#0a0411', dark2: '#15081c', dark3: '#16091e', dark4: '#180a20', tape: '#3e1752',
+    rgb: '220,90,240', glow: '225,100,245', lamp: '232,110,250', hi2: '245,144,255', hi3: '248,160,255', hi4: '246,150,255',
+  },
 };
+// the colour you picked (options: SCREEN COLOUR)
+const themeOf = () => (THEMES[profile?.theme] ? profile.theme : 'amber');
 let C = THEMES.amber;
 // a time of day, the way you read it (options: TIME FORMAT): 14:05 or 2:05 PM. a whole hour: 18:00 or 6 PM
 const clock12 = () => !!profile.clock12;
@@ -178,6 +192,7 @@ document.addEventListener('keydown', (e) => {
   if (!$('#saveDlg').hidden) return closeSave();
   if (!$('#fb').hidden) return closeBrowser();
   if (e.target.closest?.('input, select, textarea')) return e.target.blur();
+  if (spMenu(false)) return; // Spotify's side menu (spotify.js)
   goBack();
 });
 
@@ -295,14 +310,16 @@ function applyLayout() {
   const right = profile.controls === 'right';
   screen.classList.toggle('swap', right);
   $$('[data-side]').forEach((b) => b.classList.toggle('on', (b.dataset.side === 'right') === right));
-  // covers are amber-tinted unless you picked original colours
-  document.body.classList.toggle('truecolor', profile.tint === false);
-  $$('#optTint [data-tint]').forEach((b) => b.classList.toggle('on', (b.dataset.tint === '1') === (profile.tint !== false)));
+  // covers show their real colours unless you picked the tint (the screen's colour)
+  document.body.classList.toggle('truecolor', profile.tint !== true);
+  // the logo and the clock glow white like neon unless you picked the old look
+  document.documentElement.classList.toggle('neon', profile.neon !== false);
+  $$('#optTint [data-tint]').forEach((b) => b.classList.toggle('on', (b.dataset.tint === '1') === (profile.tint === true)));
   $$('#optClosing [data-close]').forEach((b) => b.classList.toggle('on', b.dataset.close === (profile.closeMode || 'quit')));
   $$('#optLyr [data-lyr]').forEach((b) => b.classList.toggle('on', (b.dataset.lyr === '1') === (profile.lyricsDl !== false)));
   $$('#optMouse [data-mouse]').forEach((b) => b.classList.toggle('on', +b.dataset.mouse === (profile.hideMouse ?? 3)));
   // on/off switches: [element, its data key, whether it's on]
-  for (const [sel, key, on] of [['#optLoud', 'loud', profile.sameLoudness !== false], ['#optSleep', 'sleep', !!profile.sleepBtn], ['#optAuto', 'auto', !!profile.autoPl], ['#optBoot', 'boot', profile.bootScreen !== false], ['#optUpd', 'upd', profile.updCheck !== false], ['#optFx', 'fx', !!profile.lightFx], ['#optClock', 'clock', clock12()]]) {
+  for (const [sel, key, on] of [['#optLoud', 'loud', profile.sameLoudness !== false], ['#optSleep', 'sleep', !!profile.sleepBtn], ['#optAuto', 'auto', !!profile.autoPl], ['#optBoot', 'boot', profile.bootScreen !== false], ['#optUpd', 'upd', profile.updCheck !== false], ['#optSpotify', 'spotify', !!profile.spotify], ['#optNeon', 'neon', profile.neon !== false], ['#optFx', 'fx', !!profile.lightFx], ['#optClock', 'clock', clock12()]]) {
     $$(`${sel} [data-${key}]`).forEach((b) => b.classList.toggle('on', (b.dataset[key] === '1') === on));
   }
   movesDraw();
@@ -315,18 +332,20 @@ function applyLayout() {
   renderXfPairs();
   applyTheme();
   barDraw();
+  spDraw();
 }
 // the player bar can be put away (HIDE on the bar, the PLAYER tab at the bottom brings it back). whatever plays goes on
 const barDraw = () => document.documentElement.classList.toggle('nobar', !!profile.barAway);
 for (const [id, away] of [['#pbHide', true], ['#pbShow', false]]) $(id).addEventListener('click', () => { saveProfile({ barAway: away }); barDraw(); });
-// amber or blue. everything drawn in css follows the class on <html>, the canvases and svgs read C
+// amber, blue, pink or purple. everything drawn in css follows the class on <html> (amber has none), the canvases
+// and svgs read C
 function applyTheme() {
-  const blue = profile.theme === 'blue';
+  const t = themeOf();
   const was = C;
-  C = blue ? THEMES.blue : THEMES.amber;
-  document.documentElement.classList.toggle('blue', blue);
-  $$('#optTheme [data-theme]').forEach((b) => b.classList.toggle('on', b.dataset.theme === (blue ? 'blue' : 'amber')));
-  $('#optTint [data-tint="1"]').textContent = blue ? '[ BLUE TINT ]' : '[ AMBER TINT ]';
+  C = THEMES[t];
+  for (const k of Object.keys(THEMES)) document.documentElement.classList.toggle(k, k === t && k !== 'amber');
+  $$('[data-theme]').forEach((b) => b.classList.toggle('on', b.dataset.theme === t));
+  $('#optTint [data-tint="1"]').textContent = `[ ${t.toUpperCase()} TINT ]`;
   if (was !== C) document.dispatchEvent(new CustomEvent('theme'));
 }
 $('#btnOpts').addEventListener('click', () => {
@@ -380,6 +399,8 @@ const SWITCHES = {
   auto: ['autoPl', () => renderPlNav()],
   boot: ['bootScreen', () => {}],
   upd: ['updCheck', () => checkForUpdate()],
+  neon: ['neon', () => {}],
+  spotify: ['spotify', () => { if (profile.spotify) toast('> SPOTIFY IS IN THE SIDE MENU NOW, ABOVE NOW PLAYING.'); }],
   fx: ['lightFx', () => sendMini()], // the mini player follows
   clock: ['clock12', () => { tick(); document.dispatchEvent(new CustomEvent('clock')); }],
 };
@@ -609,6 +630,7 @@ async function boot() {
   });
   await booting;
   if (!profile.username) askName();
+  newsCheck(); // once after an update: what's new (whatsnew.js)
   checkForUpdate();
   reportReadyNote();
   wrappedReadyNote(); // Aperture Tunes Wrapped (wrapped.js)

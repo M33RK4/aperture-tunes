@@ -16,7 +16,7 @@
   --blue: #63c6ff;
   --mono: Consolas, 'Lucida Console', monospace;
   --edge: 18px; /* gap between the window edge and the frame line, same on every side */
-  /* every colour the screen uses. html.blue swaps them all for the other portal's colour */
+  /* every colour the screen uses. html.blue, html.pink and html.purple swap them all for another colour */
   --rgb: 245, 163, 26; --rgb-hi: 255, 190, 60; --rgb-hi2: 255, 200, 90; --rgb-hi3: 255, 201, 60; --rgb-hi4: 255, 190, 80;
   --rgb-glow: 255, 168, 30; --rgb-glow2: 255, 150, 20; --rgb-lamp: 255, 170, 40; --rgb-dim: 120, 82, 20;
   --rgb-ink: 10, 7, 2; --rgb-ink2: 20, 14, 5;
@@ -803,6 +803,76 @@ html.blue {
   --panel5: #0d1d2f; --panel6: #0c1b2c; --stripe1: #0d1c2e; --stripe2: #061019; --deep: #040a12; --deeper: #040810;
   --tint: sepia(1) saturate(2.6) hue-rotate(172deg) brightness(.82) contrast(1.15);
 }
+/* pink: a neon sign in the rain, hot pink on a dark wine red */
+html.pink {
+  --bg: #1a0710; --amber: #f8408a; --amber-hi: #ff8cc0; --amber-dim: #932655;
+  --cream: #f7dce8; --word: #ffa6d0; --word-2: #ff6aa6; --blue: #63c6ff;
+  --rgb: 248, 64, 138; --rgb-hi: 255, 140, 192; --rgb-hi2: 255, 155, 200; --rgb-hi3: 255, 150, 196; --rgb-hi4: 255, 140, 190;
+  --rgb-glow: 252, 72, 142; --rgb-glow2: 240, 50, 120; --rgb-lamp: 255, 90, 150; --rgb-dim: 120, 25, 62;
+  --rgb-ink: 12, 2, 7; --rgb-ink2: 22, 6, 13;
+  --on: #17040c; --on-dim: #4e1029; --panel: #240a17; --panel2: #230a16; --panel3: #240a17; --panel4: #4d1832;
+  --panel5: #33101f; --panel6: #300f1d; --stripe1: #33101f; --stripe2: #1c0812; --deep: #16060e; --deeper: #12050b;
+  --tint: sepia(1) saturate(2.6) hue-rotate(300deg) brightness(.85) contrast(1.12);
+}
+/* purple: magenta and violet, glowing in the dark */
+html.purple {
+  --bg: #120818; --amber: #dc5af0; --amber-hi: #f590ff; --amber-dim: #7e2f92;
+  --cream: #f0dcf7; --word: #f9b0ff; --word-2: #e783fa; --blue: #63c6ff;
+  --rgb: 220, 90, 240; --rgb-hi: 245, 144, 255; --rgb-hi2: 248, 160, 255; --rgb-hi3: 246, 150, 255; --rgb-hi4: 240, 140, 255;
+  --rgb-glow: 225, 100, 245; --rgb-glow2: 205, 70, 235; --rgb-lamp: 232, 110, 250; --rgb-dim: 95, 30, 120;
+  --rgb-ink: 7, 2, 11; --rgb-ink2: 14, 5, 20;
+  --on: #11041a; --on-dim: #3e1450; --panel: #1a0a22; --panel2: #190a21; --panel3: #1a0a22; --panel4: #40185a;
+  --panel5: #2a1036; --panel6: #270f33; --stripe1: #2a1036; --stripe2: #15081c; --deep: #10061a; --deeper: #0d0515;
+  --tint: sepia(1) saturate(2.4) hue-rotate(255deg) brightness(.85) contrast(1.12);
+}
+
+/* ---- 2.4 ---- */
+/* the SPOTIFY tab (spotify.js): Spotify's own page fills the panel. while another screen is up it only gets hidden,
+   not taken out of the layout, so it keeps its size and goes on playing */
+.main > .view.spview[hidden] { display: flex !important; visibility: hidden; pointer-events: none; z-index: -1; }
+.spbody { flex: 1; min-height: 0; position: relative; background: #121212; }
+.spwv { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.spstatus { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; gap: 14px; align-items: center; justify-content: center;
+  padding: 24px; background: var(--panel); color: var(--amber); letter-spacing: 1px; text-align: center; line-height: 1.6; }
+.spmsg { padding: 24px; color: var(--amber); line-height: 1.6; background: var(--panel); height: 100%; }
+html.noscan .crt { display: none; }
+/* SPOTIFY gets the whole screen, like the compiler: no side menu, no logo and dials, and no player bar (Spotify has its
+   own). ☰ MENU brings the side menu back on top */
+html.spfull .main { left: 34px; top: 36px; bottom: 34px; }
+html.spfull :is(.topmark, .hud, .side, .pbar, .bartab) { display: none; }
+html.spfull .toast { bottom: 46px; }
+html.spfull.spmenu .side { display: flex; top: 70px; left: 40px; bottom: 40px; z-index: 6; width: 190px; background: var(--panel); border-color: var(--amber);
+  box-shadow: 0 10px 40px rgba(0, 0, 0, .7), 0 0 18px rgba(var(--rgb), .2); }
+#spMenu:not(.on) { color: var(--amber); }
+#spMenu:hover:not(.on) { color: var(--amber-hi); }
+/* NEON at the top (options: LOOK > TOP OF THE SCREEN, on unless you pick the old look): the logo and the clock glow
+   white-ish, like neon tubes in the screen's colour. the dials next to the clock stay in the screen colour */
+:root { --neon: #fff4dd; }
+html.blue { --neon: #eef8ff; }
+html.pink { --neon: #fff0f6; }
+html.purple { --neon: #fbefff; }
+html.neon .topmark { filter: drop-shadow(0 0 1.5px rgba(var(--rgb-glow), .95)) drop-shadow(0 0 6px rgba(var(--rgb-glow), .75)) drop-shadow(0 0 16px rgba(var(--rgb-glow2), .5)); }
+html.neon .topmark .wm { background: var(--neon); }
+html.neon .hud .clock { color: var(--neon); text-shadow: 0 0 2px rgba(var(--rgb-glow), .95), 0 0 7px rgba(var(--rgb-glow), .7), 0 0 16px rgba(var(--rgb-glow2), .45); }
+/* WHAT'S NEW (whatsnew.js) */
+.newsdlg .dlgbox { max-height: calc(100% - 60px); display: flex; flex-direction: column; }
+.newsdlg .dlgbox .t { display: flex; justify-content: space-between; align-items: center; }
+.newsdlg .dlgbox .t .cmd { font-size: 11px; }
+.newsdlg .dlgbox .b { overflow-y: auto; gap: 14px; }
+.nwitem { display: flex; flex-direction: column; gap: 5px; }
+.nwh { color: var(--amber-hi); letter-spacing: 1px; text-shadow: 0 0 6px var(--glow); }
+.nwt, .nwnote { color: var(--cream); font-size: 12px; line-height: 1.55; }
+.nwnote { color: var(--amber-dim); font-size: 11.5px; }
+.nwcol { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+.nwsw { display: flex; align-items: center; gap: 7px; }
+.nwsw i { width: 12px; height: 12px; background: var(--sw); box-shadow: 0 0 6px var(--sw); }
+.nwsw.on { background: var(--amber); color: var(--on); text-shadow: none; }
+.nwsw.on i { box-shadow: 0 0 0 1px var(--on); }
+.nwsteps { margin: 2px 0 0; padding-left: 22px; color: var(--cream); font-size: 12px; line-height: 1.7; }
+.nwsteps b { color: var(--amber-hi); font-weight: normal; }
+/* the option WHAT'S NEW points you to lights up for a moment */
+.opt.flash { animation: optflash 2.4s ease-out; }
+@keyframes optflash { from { background: rgba(var(--rgb), .28); } to { background: transparent; } }
 
 /* ---- 2.1 ---- */
 /* a new song types itself in: the cursor sits at the end while it is typing */

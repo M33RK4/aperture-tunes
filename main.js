@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, shell, Tray, Menu, nativeImage, screen, session } from 'electron';
+import { app, BrowserWindow, ipcMain, shell, Tray, Menu, nativeImage, screen, session, components } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -78,8 +78,8 @@ async function createWindow() {
     title: 'Aperture Tunes',
     icon: ICON,
     show: false,
-    // keeps the music and crossfades going when the window is hidden in the tray
-    webPreferences: { preload: path.join(__dirname, 'preload.cjs'), backgroundThrottling: false },
+    // keeps the music and crossfades going when the window is hidden in the tray. webviewTag is for the SPOTIFY tab
+    webPreferences: { preload: path.join(__dirname, 'preload.cjs'), backgroundThrottling: false, webviewTag: true },
   });
   win.once('ready-to-show', () => win.show());
   // keep everything in this window, any web links open in your normal browser. only web links: anything else
@@ -240,9 +240,80 @@ ipcMain.handle('open-path', (e, p) => {
 
 ipcMain.handle('open-output', () => (fs.existsSync(OUTPUT) ? shell.openPath(OUTPUT) : 'Nothing processed yet'));
 
+// ---- the SPOTIFY tab (public/spotify.js) ----
+// open.spotify.com in a <webview> with its own storage, so the login is remembered and it can't reach anything of the
+// app. Spotify's music is copy-protected with Widevine: this Electron is castLabs' version of it that can play that,
+// and it fetches Google's Widevine module the first time it's needed (components.whenReady)
+const SPOTIFY = 'persist:spotify';
+const httpsHost = (u, ok) => {
+  try {
+    const { protocol, hostname } = new URL(u);
+    return protocol === 'https:' && ok(hostname);
+  } catch {
+    return false;
+  }
+};
+const spotifyHost = (h) => h === 'spotify.com' || h.endsWith('.spotify.com');
+// logging in to Spotify with Google, Facebook or Apple goes through their pages
+const SIGN_IN = ['accounts.google.com', 'facebook.com', 'www.facebook.com', 'm.facebook.com', 'appleid.apple.com', 'idmsa.apple.com'];
+const spotifyOk = (u) => httpsHost(u, (h) => spotifyHost(h) || SIGN_IN.includes(h));
+let widevine = null;
+ipcMain.handle('spotify-ready', async () => {
+  if (!components) return { ok: false, why: 'this Electron has no Widevine' };
+  try {
+    await (widevine ||= components.whenReady());
+    return { ok: true };
+  } catch (e) {
+    widevine = null;
+    return { ok: false, why: String(e?.message || e).slice(0, 80) };
+  }
+});
+// logging out: everything Spotify saved goes
+ipcMain.handle('spotify-forget', async () => {
+  await session.fromPartition(SPOTIFY).clearStorageData();
+  return true;
+});
+app.on('web-contents-created', (e, wc) => {
+  // the only <webview> there is: Spotify, in its own storage, without the app's preload
+  wc.on('will-attach-webview', (ev, prefs, params) => {
+    delete prefs.preload;
+    prefs.nodeIntegration = false;
+    prefs.contextIsolation = true;
+    prefs.sandbox = true;
+    if (params.partition !== SPOTIFY || !httpsHost(params.src || '', spotifyHost)) ev.preventDefault();
+  });
+  if (wc.session !== session.fromPartition(SPOTIFY)) return;
+  // Spotify and logging in stay inside, any other link opens in your normal browser
+  wc.on('will-navigate', (ev, url) => {
+    if (spotifyOk(url)) return;
+    ev.preventDefault();
+    if (/^https?:\/\//i.test(url)) shell.openExternal(url);
+  });
+  wc.setWindowOpenHandler(({ url }) => {
+    if (spotifyOk(url)) {
+      return { action: 'allow', overrideBrowserWindowOptions: { parent: win, width: 520, height: 720, autoHideMenuBar: true, backgroundColor: '#121212', icon: ICON, webPreferences: { partition: SPOTIFY, sandbox: true } } };
+    }
+    if (/^https?:\/\//i.test(url)) shell.openExternal(url);
+    return { action: 'deny' };
+  });
+});
+function spotifySession() {
+  const s = session.fromPartition(SPOTIFY);
+  // a normal Chrome user agent: Spotify and some sign-in pages turn away anything that says Electron
+  s.setUserAgent(s.getUserAgent().replace(/\s(Electron|[\w-]*aperture[\w-]*)\/\S+/gi, ''));
+  // what it may use: the copy protection (for the music), copying to the clipboard and full screen. no microphone,
+  // camera, location or notifications
+  const ok = new Set(['mediaKeySystem', 'clipboard-sanitized-write', 'fullscreen']);
+  s.setPermissionRequestHandler((w, perm, cb) => cb(ok.has(perm)));
+  s.setPermissionCheckHandler((w, perm) => ok.has(perm));
+}
+
 app.on('second-instance', showMain);
 // a Mac: clicking the app in the dock brings the window back from the tray or the mini player
 app.on('activate', () => { if (tray || mini) showMain(); });
 app.on('before-quit', () => { quitting = true; });
-app.whenReady().then(createWindow);
+app.whenReady().then(() => {
+  spotifySession();
+  createWindow();
+});
 app.on('window-all-closed', () => app.quit());

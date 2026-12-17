@@ -132,7 +132,9 @@ You need macOS 13 (Ventura) or newer.
 const fromElectron = createRequire(need.resolve('electron/package.json'));
 const { downloadArtifact } = await import(pathToFileURL(fromElectron.resolve('@electron/get')).href);
 for (const [arch, label] of [['arm64', 'Apple Silicon'], ['x64', 'Intel']]) {
-  const zip = await downloadArtifact({ version: need('electron/package.json').version, artifactName: 'electron', platform: 'darwin', arch, checksums: need('electron/checksums.json') });
+  const zip = await downloadArtifact({ version: need('electron/package.json').version, artifactName: 'electron', platform: 'darwin', arch, checksums: need('electron/checksums.json'),
+    // castLabs' Electron (the one that can play Spotify's copy-protected music), from where castLabs puts it
+    mirrorOptions: { mirror: 'https://github.com/castlabs/electron-releases/releases/download/' } });
   const out = [entry('HOW TO OPEN.txt', howTo)], APP = `${NAME}.app/Contents/`;
   for (const e of zipRead(zip)) {
     if (/^LICENSE/.test(e.name)) { out.push({ ...e, name: `${APP}Resources/${e.name}` }); continue; }

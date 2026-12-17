@@ -533,7 +533,7 @@ function sendMini() {
     playing: P.playing,
     cur: el.currentTime || 0,
     dur: el.duration || s?.duration || 0,
-    tint: profile.tint !== false,
+    tint: profile.tint === true,
     theme: profile.theme || 'amber',
     fx: fxClasses(),
   });

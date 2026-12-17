@@ -10,6 +10,9 @@ contextBridge.exposeInMainWorld('aperture', {
   setStats: (base, data) => ipcRenderer.send('stats-set', base, data),
   win: (action) => ipcRenderer.send('win', action),
   onAwake: (fn) => ipcRenderer.on('awake', (e, on) => fn(on)), // can anyone see the window right now
+  // the SPOTIFY tab: Widevine ready (fetched the first time), and logging out
+  spotifyReady: () => ipcRenderer.invoke('spotify-ready'),
+  spotifyForget: () => ipcRenderer.invoke('spotify-forget'),
   // player <-> mini player / tray
   sendState: (state) => ipcRenderer.send('np-state', state),
   onState: (fn) => ipcRenderer.on('np-state', (e, s) => fn(s)),

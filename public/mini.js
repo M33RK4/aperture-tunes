@@ -32,7 +32,7 @@ function typeText(el, to) {
 function draw() {
   typeText($('#mTitle'), state.title || 'Nothing playing');
   typeText($('#mArtist'), state.artist || '');
-  document.documentElement.classList.toggle('blue', state.theme === 'blue');
+  for (const k of ['blue', 'pink', 'purple']) document.documentElement.classList.toggle(k, state.theme === k);
   // LIGHT, and what it keeps (fxClasses in app.js)
   const root = document.documentElement.classList;
   root.remove(...[...root].filter((c) => c === 'lightfx' || c.startsWith('keep-')));

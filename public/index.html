@@ -35,6 +35,7 @@
 
     <nav class="side panelbox" id="side">
       <div class="h">PLAYER</div>
+      <div class="nav" data-view="spotify" id="navSpotify" hidden>SPOTIFY</div>
       <div class="nav" data-view="np">NOW PLAYING</div>
       <div class="nav" data-view="lib">LIBRARY <span class="n" id="nLib"></span></div>
       <div class="nav" data-view="queue">QUEUE <span class="n" id="nQueue"></span></div>
@@ -143,12 +144,18 @@
         <div class="stats-body" id="statsBody"></div>
       </div>
 
+      <!-- the SPOTIFY tab (spotify.js), only there when it's switched on in the options -->
+      <div class="view spview" data-view="spotify" hidden>
+        <div class="ptitle"><div class="tabs"><button class="tab" id="spMenu" title="The side menu: your music and everything else">[ &#9776; MENU ]</button><span class="tabsep"></span><span>APERTURE TUNES // SPOTIFY</span></div><div class="tabs"><button class="tab" id="spBack" title="Back">[ &lt; BACK ]</button><button class="tab" id="spHome">[ HOME ]</button><button class="tab" id="spReload">[ RELOAD ]</button></div></div>
+        <div class="spbody" id="spBody"><div class="spstatus" id="spStatus" hidden></div></div>
+      </div>
+
       <div class="view" data-view="opts">
         <div class="ptitle"><span>APERTURE TUNES // OPTIONS</span><button class="cmd" id="optClose">[ X ]</button></div>
         <div class="optpage">
           <div class="optnav" id="optNav">
             <input id="optFind" type="search" placeholder="Search the options" spellcheck="false" autocomplete="off" aria-label="Search the options">
-            <button data-sec="music"><b>MUSIC</b><small>Folders, lyrics, playlists</small></button>
+            <button data-sec="music"><b>MUSIC</b><small>Folders, lyrics, playlists, Spotify</small></button>
             <button data-sec="sound"><b>SOUND</b><small>Crossfade, loudness, sleep</small></button>
             <button data-sec="look"><b>LOOK</b><small>Colours, covers, NOW PLAYING</small></button>
             <button data-sec="light"><b>LIGHT MODE</b><small>What moves and what doesn't</small></button>
@@ -163,6 +170,7 @@
               <div class="seg2" style="margin-top:6px"><button class="cmd" id="optAddFolder">[ ADD FOLDER ]</button><button class="cmd" id="optRescan">[ RESCAN LIBRARY ]</button></div></div></div>
             <div class="opt" data-find="download internet text karaoke"><div class="k">LYRICS<small>Lyrics saved in the file always come first. Downloads need internet, and they're kept so they show offline next time.</small></div><div class="seg2" id="optLyr"><button class="cmd" data-lyr="1">[ DOWNLOAD THE MISSING ONES ]</button><button class="cmd" data-lyr="0">[ ONLY FROM THE FILE ]</button></div></div>
             <div class="opt" data-find="most played recently added side menu"><div class="k">AUTO PLAYLISTS<small>MOST PLAYED, RECENTLY ADDED and NOT PLAYED LATELY in the side menu. They keep themselves up to date.</small></div><div class="seg2" id="optAuto"><button class="cmd" data-auto="1">[ SHOW THEM ]</button><button class="cmd" data-auto="0">[ HIDE THEM ]</button></div></div>
+            <div class="opt" data-find="spotify streaming stream account log in login premium web player tab"><div class="k">SPOTIFY TAB<small>Puts SPOTIFY in the side menu: log in with your Spotify account and listen right inside the app. It needs the internet, and the first time it fetches Widevine, the copy protection Spotify's music uses.</small></div><div class="seg2" id="optSpotify"><button class="cmd" data-spotify="1">[ SHOW IT ]</button><button class="cmd" data-spotify="0">[ HIDE IT ]</button><button class="cmd" id="optSpForget" title="Everything Spotify saved on this PC goes">[ LOG OUT OF SPOTIFY ]</button></div></div>
             </section>
             <section data-sec="sound">
             <h3>SOUND</h3>
@@ -177,8 +185,9 @@
             </section>
             <section data-sec="look">
             <h3>LOOK</h3>
-            <div class="opt" data-find="color theme amber orange blue"><div class="k">SCREEN COLOUR<small>Aperture's two colours: amber like the old lab terminals, or blue like the other portal.</small></div><div class="seg2" id="optTheme"><button class="cmd" data-theme="amber">[ AMBER ]</button><button class="cmd" data-theme="blue">[ BLUE ]</button></div></div>
-            <div class="opt" data-find="color album tint original"><div class="k">COVER ART COLOURS<small>Hovering a cover always shows its real colours.</small></div><div class="seg2" id="optTint"><button class="cmd" data-tint="1">[ AMBER TINT ]</button><button class="cmd" data-tint="0">[ ORIGINAL COLOURS ]</button></div></div>
+            <div class="opt" data-find="color theme amber orange blue pink purple magenta violet"><div class="k">SCREEN COLOUR<small>Amber like the old lab terminals, blue like the other portal, hot pink, or purple.</small></div><div class="seg2" id="optTheme"><button class="cmd" data-theme="amber">[ AMBER ]</button><button class="cmd" data-theme="blue">[ BLUE ]</button><button class="cmd" data-theme="pink">[ PINK ]</button><button class="cmd" data-theme="purple">[ PURPLE ]</button></div></div>
+            <div class="opt" data-find="neon top logo clock header white glow wordmark old look"><div class="k">TOP OF THE SCREEN<small>The logo and the clock up top: glowing white like neon tubes, or in the screen colour like before.</small></div><div class="seg2" id="optNeon"><button class="cmd" data-neon="1">[ NEON ]</button><button class="cmd" data-neon="0">[ SCREEN COLOUR ]</button></div></div>
+            <div class="opt" data-find="color colour album cover tint tinted original real"><div class="k">COVER ART COLOURS<small>Covers show their real colours. Tinted, they match the screen colour (hovering a cover still shows its real colours).</small></div><div class="seg2" id="optTint"><button class="cmd" data-tint="0">[ ORIGINAL COLOURS ]</button><button class="cmd" data-tint="1">[ AMBER TINT ]</button></div></div>
             <div class="opt" data-find="layout panels arrange"><div class="k">NOW PLAYING<small>Album art, oscilloscope, aperture, cassette, song info, lyrics and up next are panels you arrange yourself, as many as you like next to each other. [ LAYOUT ] on the NOW PLAYING screen, or right-click a panel there.</small></div><div class="seg2"><button class="cmd" id="optNpArrange">[ ARRANGE NOW PLAYING ]</button></div></div>
             <div class="opt" data-find="start up startup animation intro"><div class="k">BOOT SCREEN<small>The terminal start-up when you open the app. Any key or click skips it.</small></div><div class="seg2" id="optBoot"><button class="cmd" data-boot="1">[ ON ]</button><button class="cmd" data-boot="0">[ OFF ]</button></div></div>
             </section>
@@ -195,6 +204,7 @@
             <div class="opt" data-find="close minimize left right"><div class="k">WINDOW BUTTONS</div><div class="seg2"><button class="cmd" data-side="left">[ LEFT ]</button><button class="cmd" data-side="right">[ RIGHT ]</button></div></div>
             <div class="opt" data-find="pointer cursor"><div class="k">HIDE THE MOUSE<small>The pointer disappears when you leave it still over the app, and comes back as soon as you move it.</small></div><div class="seg2" id="optMouse"><button class="cmd" data-mouse="3">[ AFTER 3 SEC ]</button><button class="cmd" data-mouse="5">[ 5 SEC ]</button><button class="cmd" data-mouse="10">[ 10 SEC ]</button><button class="cmd" data-mouse="0">[ NEVER ]</button></div></div>
             <div class="opt" data-find="update updates github download latest release notification"><div class="k">NEW VERSIONS<small>Checks GitHub when the app opens and tells you above OPTIONS when there's a new version. It never downloads anything by itself.</small></div><div class="seg2" id="optUpd"><button class="cmd" data-upd="1">[ TELL ME ]</button><button class="cmd" data-upd="0">[ DON'T CHECK ]</button></div></div>
+            <div class="opt" data-find="what's new whats new changelog changes update news release notes version"><div class="k">WHAT'S NEW<small>What changed in this version. It shows up by itself once after every update.</small></div><div class="seg2"><button class="cmd" id="optNews">[ SHOW WHAT'S NEW ]</button></div></div>
             </section>
             <section data-sec="access">
             <h3>ACCESSIBILITY</h3>
@@ -371,6 +381,8 @@
   <script src="stats.js"></script>
   <script src="report.js"></script>
   <script src="wrapped.js"></script>
+  <script src="spotify.js"></script>
+  <script src="whatsnew.js"></script>
   <script src="menu.js"></script>
 </body>
 </html>

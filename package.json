@@ -1,6 +1,6 @@
 {
   "name": "aperture-tunes",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "description": "Portal-themed music player with a built-in tagger that fixes tags, cover art and filenames",
   "main": "main.js",
   "desktopName": "aperture-tunes.desktop",
@@ -24,13 +24,16 @@
     "node-id3": "^0.2.9"
   },
   "devDependencies": {
-    "electron": "^45.1.0",
+    "electron": "github:castlabs/electron-releases#v45.5.0+wvcus",
     "electron-builder": "^26.18.0"
   },
   "productName": "Aperture Tunes",
   "build": {
     "appId": "local.aperture.tunes",
     "productName": "Aperture Tunes",
+    "electronDownload": {
+      "mirror": "https://github.com/castlabs/electron-releases/releases/download/"
+    },
     "files": [
       "main.js",
       "preload.cjs",
