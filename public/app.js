@@ -155,6 +155,7 @@ window.addEventListener('beforeunload', flushProfile);
 let view = 'lib';
 const hist = []; // the screens you came from, so Esc can go back
 function showView(name, back = false) {
+  if (profile.spotify && SP_PLAYER.includes(name)) name = 'spotify'; // the player here is put away while Spotify is on
   if (!back && name !== view) {
     hist.push(view);
     if (hist.length > 30) hist.shift();
@@ -312,7 +313,7 @@ function applyLayout() {
   $$('[data-side]').forEach((b) => b.classList.toggle('on', (b.dataset.side === 'right') === right));
   // covers show their real colours unless you picked the tint (the screen's colour)
   document.body.classList.toggle('truecolor', profile.tint !== true);
-  // the logo and the clock glow white like neon unless you picked the old look
+  // the logo at the top glows white like neon unless you picked the old look
   document.documentElement.classList.toggle('neon', profile.neon !== false);
   $$('#optTint [data-tint]').forEach((b) => b.classList.toggle('on', (b.dataset.tint === '1') === (profile.tint === true)));
   $$('#optClosing [data-close]').forEach((b) => b.classList.toggle('on', b.dataset.close === (profile.closeMode || 'quit')));
@@ -400,7 +401,7 @@ const SWITCHES = {
   boot: ['bootScreen', () => {}],
   upd: ['updCheck', () => checkForUpdate()],
   neon: ['neon', () => {}],
-  spotify: ['spotify', () => { if (profile.spotify) toast('> SPOTIFY IS IN THE SIDE MENU NOW, ABOVE NOW PLAYING.'); }],
+  spotify: ['spotify', () => { if (profile.spotify) spSwitchedOn(), toast('> SPOTIFY IS IN THE SIDE MENU NOW. THE MUSIC PLAYER HERE IS PUT AWAY UNTIL YOU HIDE SPOTIFY AGAIN.'); }],
   fx: ['lightFx', () => sendMini()], // the mini player follows
   clock: ['clock12', () => { tick(); document.dispatchEvent(new CustomEvent('clock')); }],
 };

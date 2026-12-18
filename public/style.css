@@ -522,11 +522,17 @@ body.npmoving, body.npmoving * { cursor: grabbing !important; }
 .opt:last-child { border-bottom: none; }
 .opt .k { color: var(--amber-hi); letter-spacing: 1px; font-size: 13px; padding-top: 3px; }
 .opt .k small { display: block; color: var(--amber); opacity: .75; letter-spacing: 0; font-size: 12px; margin-top: 4px; line-height: 1.45; }
-/* LIGHT MODE: a line for everything that can move, with a tick for what stays */
+/* OPTIMIZATION: a line for everything that can move, with a tick for what stays, and above it how much work is cut altogether */
 .opt.wide { grid-template-columns: 1fr; gap: 10px; }
 .keepall { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .keepall .cmd { font-size: 12px; }
 #optKeepSay { color: var(--amber-dim); font-size: 12px; margin-left: 6px; }
+.fxsum { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 9px 12px; border: 1px solid rgba(var(--rgb), .25); color: var(--amber); font-size: 12px; letter-spacing: 1px; }
+.fxsum .lb { flex: none; }
+.fxsum .work { display: flex; gap: 3px; flex: 1; min-width: 180px; }
+.fxsum .work i { flex: 1; max-width: 22px; height: 14px; border: 1px solid var(--amber-dim); }
+.fxsum .work i.on { background: var(--amber); border-color: var(--amber); box-shadow: 0 0 6px var(--glow); }
+.fxsum b { flex: none; min-width: 40px; text-align: right; color: var(--amber-hi); font-weight: normal; font-size: 14px; text-shadow: 0 0 6px var(--glow); }
 .keeps { border: 1px solid rgba(var(--rgb), .25); }
 .keeps.off { opacity: .5; }
 .keep { display: grid; grid-template-columns: 16px minmax(0, 1fr) 40px 44px; gap: 12px; align-items: center; padding: 7px 12px; cursor: pointer; border-bottom: 1px dashed rgba(var(--rgb), .16); }
@@ -841,19 +847,23 @@ html.noscan .crt { display: none; }
 html.spfull .main { left: 34px; top: 36px; bottom: 34px; }
 html.spfull :is(.topmark, .hud, .side, .pbar, .bartab) { display: none; }
 html.spfull .toast { bottom: 46px; }
+/* with the Spotify tab on, the music player here steps aside (spotify.js): only SPOTIFY under PLAYER, and no play bar */
+html.sponly .side :is([data-view="np"], [data-view="lib"], [data-view="queue"], [data-view="eq"], [data-view="stats"], [data-view="pl"], #navPl) { display: none; }
+html.sponly :is(.pbar, .bartab) { display: none; }
+html.sponly :is(.side, .main) { bottom: 34px; }
+html.sponly .toast { bottom: 46px; }
 html.spfull.spmenu .side { display: flex; top: 70px; left: 40px; bottom: 40px; z-index: 6; width: 190px; background: var(--panel); border-color: var(--amber);
   box-shadow: 0 10px 40px rgba(0, 0, 0, .7), 0 0 18px rgba(var(--rgb), .2); }
 #spMenu:not(.on) { color: var(--amber); }
 #spMenu:hover:not(.on) { color: var(--amber-hi); }
-/* NEON at the top (options: LOOK > TOP OF THE SCREEN, on unless you pick the old look): the logo and the clock glow
-   white-ish, like neon tubes in the screen's colour. the dials next to the clock stay in the screen colour */
+/* NEON at the top (options: LOOK > TOP OF THE SCREEN, on unless you pick the old look): the logo glows white-ish,
+   like a neon tube in the screen's colour. the clock and the dials next to it stay in the screen colour */
 :root { --neon: #fff4dd; }
 html.blue { --neon: #eef8ff; }
 html.pink { --neon: #fff0f6; }
 html.purple { --neon: #fbefff; }
 html.neon .topmark { filter: drop-shadow(0 0 1.5px rgba(var(--rgb-glow), .95)) drop-shadow(0 0 6px rgba(var(--rgb-glow), .75)) drop-shadow(0 0 16px rgba(var(--rgb-glow2), .5)); }
 html.neon .topmark .wm { background: var(--neon); }
-html.neon .hud .clock { color: var(--neon); text-shadow: 0 0 2px rgba(var(--rgb-glow), .95), 0 0 7px rgba(var(--rgb-glow), .7), 0 0 16px rgba(var(--rgb-glow2), .45); }
 /* WHAT'S NEW (whatsnew.js) */
 .newsdlg .dlgbox { max-height: calc(100% - 60px); display: flex; flex-direction: column; }
 .newsdlg .dlgbox .t { display: flex; justify-content: space-between; align-items: center; }

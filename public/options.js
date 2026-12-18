@@ -49,7 +49,7 @@ document.addEventListener('view', (e) => {
   optsDraw();
 });
 
-// ---- LIGHT: what's cut and what stays (profile.fxKeep, see still() in app.js) ----
+// ---- OPTIMIZATION: with SCREEN EFFECTS on LIGHT, what's cut and what stays (profile.fxKeep, see still() in app.js) ----
 // work: how much the PC does for it, measured on its own with music playing (graphics card + one processor core): 3 is
 // over 50%, 2 over 10%, 1 less, on the screen where it's the most. 0: only for the moment you see it
 const FX = [
@@ -79,6 +79,10 @@ function fxDraw() {
   }
   box.classList.toggle('off', !light);
   $('#optKeepSay').textContent = !light ? '> SCREEN EFFECTS IS ON FULL, SO EVERYTHING MOVES. THIS LIST IS FOR LIGHT.' : n ? `> ${n} OF ${FX.length} KEPT` : '> EVERYTHING IS CUT';
+  // altogether: every block of the small bars, filled for each one that's cut (only LIGHT cuts anything)
+  const all = FX.reduce((a, f) => a + f[3], 0), off = light ? FX.reduce((a, [k, , , w]) => a + (keep[k] ? 0 : w), 0) : 0, pct = Math.round((off / all) * 100);
+  $('#optFxSum').innerHTML = `<span class="lb">STRESS TAKEN OFF YOUR PC</span><span class="work" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="Stress taken off your PC">${'<i class="on"></i>'.repeat(off)}${'<i></i>'.repeat(all - off)}</span><b>${pct}%</b>`;
+  $('#optFxSum').title = light ? `${off} of the ${all} blocks of work in the list are cut` : 'FULL cuts nothing';
 }
 function fxKeep(keep) {
   saveProfile({ fxKeep: keep });

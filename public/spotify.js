@@ -15,15 +15,25 @@ function spStatus(txt, retry = false) {
     spOpen();
   });
 }
-// the side menu entry and the option follow the setting. switched off, Spotify is closed completely (and stops)
+// the side menu entry and the option follow the setting. switched on, the music player here steps aside (style.css:
+// sponly): under PLAYER there's only SPOTIFY, the play bar goes, and your own music stops. switched off, everything comes
+// back and Spotify is closed completely (and stops)
+// (app.js sends these screens to Spotify while it's on)
+const SP_PLAYER = ['np', 'lib', 'album', 'queue', 'eq', 'stats', 'pl'];
 function spDraw() {
   const on = !!profile.spotify;
   $('#navSpotify').hidden = !on;
   $('#optSpForget').hidden = !desktop;
+  document.documentElement.classList.toggle('sponly', on);
   if (!on) {
     spClose();
     if (view === 'spotify') showView('lib');
   }
+}
+// switched on just now: your own music stops, and a screen of the player that's open gives way to Spotify
+function spSwitchedOn() {
+  if (P.playing) togglePlay();
+  if (SP_PLAYER.includes(view)) showView('spotify');
 }
 function spClose() {
   SP.wv?.remove();

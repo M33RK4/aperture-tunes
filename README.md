@@ -184,26 +184,26 @@ Listening time is counted from version 2.0.0 on. Play counts from before that ca
 Everything's under **⚙ OPTIONS** at the bottom of the side menu, sorted into six sections. If you can't find something, type it into the search box at the top ("clock", "tray", "colour"...).
 
 - **MUSIC:** your **music folders** and **[ RESCAN LIBRARY ]**, **lyrics** (download the missing ones, or only use what's in the file), and the **auto playlists**.
-  - **Spotify tab:** switch it on and **SPOTIFY** shows up in the side menu, right above NOW PLAYING. Log in with your Spotify account once and listen right inside the app. It gets the whole window (Spotify has its own player bar), and **[ ☰ MENU ]** at the top brings the side menu back. The first time, the app fetches Widevine (the copy protection Spotify's music uses) from Google, which takes a few seconds. When Spotify starts playing the player here pauses, and the other way round. **[ LOG OUT OF SPOTIFY ]** removes everything Spotify saved on your PC.
+  - **Spotify tab:** switch it on and **SPOTIFY** shows up in the side menu in place of the music player here: Now Playing, Library, Queue, Equalizer, Statistics, Playlists and the play bar are put away (and your own music stops) until you hide Spotify again. Log in with your Spotify account once and listen right inside the app. It gets the whole window (Spotify has its own player bar), and **[ ☰ MENU ]** at the top brings the side menu back. The first time, the app fetches Widevine (the copy protection Spotify's music uses) from Google, which takes a few seconds. **[ LOG OUT OF SPOTIFY ]** removes everything Spotify saved on your PC.
 - **SOUND:**
   - **Crossfade** fades one song into the next, anywhere from 0 to 12 seconds. Some songs are made to run straight into each other though, so you can tick **NO FADE BETWEEN SONGS OF AN ALBUM THAT PLAY IN ORDER**, or use **[ + ADD EXCEPTION ]** for any two songs that should always go straight from one to the other (like Parabol → Parabola). Those play back to back with no fade and no gap. With crossfade off, every song goes straight into the next one with no gap at all.
   - **Same loudness** plays quiet and loud songs at about the same volume, so you're not reaching for the volume between songs from different places. Every song gets measured the first time it plays (the next one in the queue gets measured while the current one plays), and a song is never turned up so far that it would crackle.
   - **Sleep timer:** show or hide its button, explained above.
-- **LOOK:** four screen colours: amber like the old lab terminals, blue like the other portal (it's the actual blue portal colour from the game), hot pink or purple, the logo and clock at the top glowing white like neon (or in the screen colour like before), covers in their real colours or tinted to match the screen (hovering over a tinted cover shows its real colours), **[ ARRANGE NOW PLAYING ]** to go straight to arranging its panels, and the boot screen.
-- **LIGHT MODE:** explained below.
+- **LOOK:** four screen colours: amber like the old lab terminals, blue like the other portal (it's the actual blue portal colour from the game), hot pink or purple, the logo at the top glowing white like neon (or in the screen colour like before), covers in their real colours or tinted to match the screen (hovering over a tinted cover shows its real colours), **[ ARRANGE NOW PLAYING ]** to go straight to arranging its panels, and the boot screen.
+- **OPTIMIZATION:** explained below.
 - **WINDOW:**
   - **When closing the window:** quit, keep playing in the **tray** by the clock, or switch to a **mini player** you can drag anywhere. It stays on top of other windows unless you unpin it.
   - **Window buttons** on the left or the right. The clock and logo swap sides with them.
   - **Hide the mouse:** the pointer disappears after 3, 5 or 10 seconds of not moving over the app (or never), and comes back as soon as you move it.
   - **New versions:** when the app opens it checks GitHub, and if there's a newer version a little note shows up above OPTIONS. Clicking it opens the download page in your browser. The app never downloads anything by itself, and you can switch the check off.
   - **What's new:** after every update a window shows what changed, once. **[ SHOW WHAT'S NEW ]** brings it back.
-- **ACCESSIBILITY:** **24-hour or 12-hour time** (14:05 or 2:05 PM) for the clock, the boot screen, the monthly reports and Wrapped, and a shortcut to light mode if things moving around bothers you.
+- **ACCESSIBILITY:** **24-hour or 12-hour time** (14:05 or 2:05 PM) for the clock, the boot screen, the monthly reports and Wrapped.
 
-#### Light mode
+#### Optimization
 
-Anything that moves makes your computer draw the whole screen again, and that's nearly all the work this app does (it shows up as GPU in Task Manager). **LIGHT** looks the same, but nothing moves by itself, so it barely uses the processor and the graphics card.
+Anything that moves makes your computer draw the whole screen again, and that's nearly all the work this app does (it shows up as GPU in Task Manager). **SCREEN EFFECTS** is either **FULL**, where everything moves, or **LIGHT**, which looks the same but cuts the movement, so the processor and the graphics card have far less to do.
 
-You choose what gets cut. Under **WHAT LIGHT KEEPS** there's a list of everything that moves (the oscilloscope, the rolling glow, the display of dots, the record, cassette and aperture, the turning logo, blinking, sliding, typed titles, the start-up animation and Wrapped). Tick what you want to keep, everything without a tick stands still. The bars next to them show how much work each one is, and **[ CUT EVERYTHING ]** and **[ KEEP EVERYTHING ]** do it in one go.
+You choose what LIGHT cuts. Under **WHAT STAYS ON** there's a list of everything that moves (the oscilloscope, the rolling glow, the display of dots, the record, cassette and aperture, the turning logo, blinking, sliding, typed titles, the start-up animation and Wrapped). Tick what you want to keep, everything without a tick stands still. The small bar next to each one shows how much work it is for your PC (up to three blocks), and the big bar above the list, **STRESS TAKEN OFF YOUR PC**, adds up the blocks of everything you've cut. **[ CUT EVERYTHING ]** and **[ KEEP EVERYTHING ]** do it in one go.
 
 While the app is in the tray or minimised it doesn't draw anything, in any mode.
 

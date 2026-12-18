@@ -158,9 +158,9 @@
             <button data-sec="music"><b>MUSIC</b><small>Folders, lyrics, playlists, Spotify</small></button>
             <button data-sec="sound"><b>SOUND</b><small>Crossfade, loudness, sleep</small></button>
             <button data-sec="look"><b>LOOK</b><small>Colours, covers, NOW PLAYING</small></button>
-            <button data-sec="light"><b>LIGHT MODE</b><small>What moves and what doesn't</small></button>
+            <button data-sec="light"><b>OPTIMIZATION</b><small>Screen effects, how hard your PC works</small></button>
             <button data-sec="window"><b>WINDOW</b><small>Closing, mouse, new versions</small></button>
-            <button data-sec="access"><b>ACCESSIBILITY</b><small>Clock, less movement</small></button>
+            <button data-sec="access"><b>ACCESSIBILITY</b><small>Time format</small></button>
           </div>
           <div class="optlist" id="optList">
             <section data-sec="music">
@@ -192,10 +192,11 @@
             <div class="opt" data-find="start up startup animation intro"><div class="k">BOOT SCREEN<small>The terminal start-up when you open the app. Any key or click skips it.</small></div><div class="seg2" id="optBoot"><button class="cmd" data-boot="1">[ ON ]</button><button class="cmd" data-boot="0">[ OFF ]</button></div></div>
             </section>
             <section data-sec="light">
-            <h3>LIGHT MODE</h3>
-            <div class="opt" data-find="light mode lite cpu gpu processor graphics card performance slow fan battery motion animation"><div class="k">SCREEN EFFECTS<small>LIGHT looks the same, but nothing moves, so it barely uses the processor and the graphics card. FULL has every animation.</small></div><div class="seg2" id="optFx"><button class="cmd" data-fx="0">[ FULL ]</button><button class="cmd" data-fx="1">[ LIGHT ]</button></div></div>
-            <div class="opt wide" data-find="cut keep light mode cpu gpu animation glow dots record cassette aperture oscilloscope lyrics typing cursor boot wrapped"><div class="k">WHAT LIGHT KEEPS<small>Tick what you want to keep moving. Everything without a tick gets cut. The bars show how much work each one is for your PC.</small></div><div class="xf">
+            <h3>OPTIMIZATION</h3>
+            <div class="opt" data-find="optimization optimisation light lite full mode cpu gpu processor graphics card performance slow fan battery motion movement animation"><div class="k">SCREEN EFFECTS<small>FULL: every effect moves. LIGHT: everything gets cut and stands still, except what you keep below, so the processor and the graphics card have far less to do. It looks the same either way.</small></div><div class="seg2" id="optFx"><button class="cmd" data-fx="0">[ FULL ]</button><button class="cmd" data-fx="1">[ LIGHT ]</button></div></div>
+            <div class="opt wide" data-find="cut keep stays on optimization stress work load light cpu gpu animation glow dots record cassette aperture oscilloscope lyrics typing cursor boot wrapped"><div class="k">WHAT STAYS ON<small>With SCREEN EFFECTS on LIGHT, what you tick keeps moving and everything else gets cut. The small bars show how much work each one is for your PC, the big one how much of that work you've taken off it.</small></div><div class="xf">
               <div class="keepall"><button class="cmd bx" data-keepall="0">[ CUT EVERYTHING ]</button><button class="cmd bx" data-keepall="1">[ KEEP EVERYTHING ]</button><span id="optKeepSay"></span></div>
+              <div class="fxsum" id="optFxSum"></div>
               <div class="keeps" id="optKeep"></div></div></div>
             </section>
             <section data-sec="window">
@@ -209,7 +210,6 @@
             <section data-sec="access">
             <h3>ACCESSIBILITY</h3>
             <div class="opt" data-find="clock 12h 24h am pm hour format"><div class="k">TIME FORMAT<small>How times are written everywhere in the app: the clock at the top, the boot screen, the monthly reports and Wrapped.</small></div><div class="seg2" id="optClock"><button class="cmd" data-clock="0">[ 24-HOUR // 14:05 ]</button><button class="cmd" data-clock="1">[ 12-HOUR // 2:05 PM ]</button></div></div>
-            <div class="opt" data-find="motion animation sick dizzy reduce"><div class="k">LESS MOVEMENT<small>LIGHT MODE stops everything that moves by itself, and you choose what stays.</small></div><div class="seg2"><button class="cmd" data-sec="light">[ OPEN LIGHT MODE ]</button></div></div>
             </section>
             <div class="optnone" id="optNone" hidden></div>
           </div>

@@ -540,6 +540,7 @@ function sendMini() {
 }
 setInterval(() => { if (P.playing) sendMini(); }, 1000);
 if (desktop) window.aperture.onMedia((cmd) => {
+  if (profile.spotify) return; // the player here is put away while the Spotify tab is on
   if (cmd === 'toggle') togglePlay();
   else if (cmd === 'next') playNext();
   else if (cmd === 'prev') playPrev();
@@ -607,8 +608,9 @@ $('#pbMute').addEventListener('click', () => {
   drawVolume();
   saveProfile({ muted: P.muted });
 });
+// (none of this while the Spotify tab is on: the player here is put away then)
 document.addEventListener('keydown', (e) => {
-  if (e.target.closest?.('input, textarea, select, [contenteditable="true"], [contenteditable=""]') || !$('#fb').hidden || !$('#askDlg').hidden || !$('#login').hidden) return;
+  if (profile.spotify || e.target.closest?.('input, textarea, select, [contenteditable="true"], [contenteditable=""]') || !$('#fb').hidden || !$('#askDlg').hidden || !$('#login').hidden) return;
   if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
   else if ((e.ctrlKey || (onMac && e.metaKey)) && e.key === 'ArrowRight') playNext();
   else if ((e.ctrlKey || (onMac && e.metaKey)) && e.key === 'ArrowLeft') playPrev();
