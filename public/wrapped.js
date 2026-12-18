@@ -269,7 +269,7 @@ function wrGo(i) {
   cur.classList.remove('go');
   void cur.offsetWidth;
   cur.classList.add('go');
-  // the numbers count up (with SCREEN EFFECTS on LIGHT they're just there, and the next slide waits for a click)
+  // the numbers count up (with WRAPPED cut in OPTIMIZATION they're just there, and the next slide waits for a click)
   for (const n of cur.querySelectorAll('[data-n]')) {
     const to = +n.dataset.n, t0 = performance.now() + 450, dur = Math.min(1800, 600 + to * 3);
     if (still('wrap')) { n.textContent = to.toLocaleString(); continue; }

@@ -585,7 +585,7 @@ function startVis() {
   NP.raf = requestAnimationFrame(frame);
 }
 
-// SCREEN EFFECTS: LIGHT. the same panels standing still: the record, the reels, the needles and the blades at rest.
+// LIGHT (OPTIMIZATION). the same panels standing still: the record, the reels, the needles and the blades at rest.
 // the lyrics keep up with the song, the deck's counter, tape and lamps move on once a second, and the oscilloscope
 // holds one picture per song, like a real one on HOLD
 function npStill() {

@@ -6,7 +6,7 @@
 // Spotify steps under it
 const NEWS = {
   items: [
-    ['OPTIMIZATION', 'LIGHT MODE is now called OPTIMIZATION in ⚙ OPTIONS. SCREEN EFFECTS is FULL or LIGHT, you tick what stays on, and a new bar shows how much work you\'ve taken off your PC.'],
+    ['OPTIMIZATION', 'LIGHT MODE is now called OPTIMIZATION in ⚙ OPTIONS. Tick what keeps moving, everything else gets cut, and a new bar shows how much work you\'ve taken off your PC.'],
     ['SPOTIFY TAKES OVER', 'With the SPOTIFY tab switched on, the music player here steps aside: Now Playing, Library, Queue, Equalizer, Statistics, Playlists and the play bar are put away until you hide Spotify again.'],
     ['NEON, JUST THE LOGO', 'Only the logo at the top glows like neon now. The clock is back in the screen colour.'],
   ],
@@ -19,7 +19,7 @@ const NEWS = {
   go: ['TAKE ME TO OPTIMIZATION', () => {
     showView('opts');
     optsOpen('light');
-    const row = $('#optFx').closest('.opt');
+    const row = $('#optKeep').closest('.opt');
     row.classList.add('flash');
     setTimeout(() => row.classList.remove('flash'), 2400);
   }],

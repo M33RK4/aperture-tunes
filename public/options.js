@@ -49,7 +49,9 @@ document.addEventListener('view', (e) => {
   optsDraw();
 });
 
-// ---- OPTIMIZATION: with SCREEN EFFECTS on LIGHT, what's cut and what stays (profile.fxKeep, see still() in app.js) ----
+// ---- OPTIMIZATION: what's cut and what stays. what's ticked moves. everything ticked is the same as before LIGHT
+// existed (profile.lightFx off: nothing gets stopped at all), anything unticked switches LIGHT on with the ticks as
+// what it keeps (profile.fxKeep, see still() in app.js) ----
 // work: how much the PC does for it, measured on its own with music playing (graphics card + one processor core): 3 is
 // over 50%, 2 over 10%, 1 less, on the screen where it's the most. 0: only for the moment you see it
 const FX = [
@@ -65,8 +67,9 @@ const FX = [
   ['wrap', 'WRAPPED', 'The animations in the Wrapped show.', 0],
 ];
 const FX_WORK = ["Only works while it's on the screen", 'Little work', 'Some work, all the time', 'A lot of work, all the time'];
+const fxKept = () => (profile.lightFx ? profile.fxKeep || {} : Object.fromEntries(FX.map(([k]) => [k, true])));
 function fxDraw() {
-  const light = still(), keep = profile.fxKeep || {}, n = FX.filter(([k]) => keep[k]).length;
+  const keep = fxKept(), n = FX.filter(([k]) => keep[k]).length;
   const box = $('#optKeep');
   if (!box.firstChild) {
     box.innerHTML = FX.map(([k, name, what, work]) => `<label class="keep"><input type="checkbox" data-keep="${k}"><span class="kb"></span><span class="nm">${name}<small>${what}</small></span>`
@@ -77,21 +80,20 @@ function fxDraw() {
     i.parentElement.classList.toggle('on', i.checked);
     i.parentElement.querySelector('.st').textContent = i.checked ? 'KEPT' : 'CUT';
   }
-  box.classList.toggle('off', !light);
-  $('#optKeepSay').textContent = !light ? '> SCREEN EFFECTS IS ON FULL, SO EVERYTHING MOVES. THIS LIST IS FOR LIGHT.' : n ? `> ${n} OF ${FX.length} KEPT` : '> EVERYTHING IS CUT';
-  // altogether: every block of the small bars, filled for each one that's cut (only LIGHT cuts anything)
-  const all = FX.reduce((a, f) => a + f[3], 0), off = light ? FX.reduce((a, [k, , , w]) => a + (keep[k] ? 0 : w), 0) : 0, pct = Math.round((off / all) * 100);
+  $('#optKeepSay').textContent = n === FX.length ? '> EVERYTHING MOVES' : n ? `> ${n} OF ${FX.length} KEPT` : '> EVERYTHING IS CUT';
+  // altogether: every block of the small bars, filled for each one that's cut
+  const all = FX.reduce((a, f) => a + f[3], 0), off = FX.reduce((a, [k, , , w]) => a + (keep[k] ? 0 : w), 0), pct = Math.round((off / all) * 100);
   $('#optFxSum').innerHTML = `<span class="lb">STRESS TAKEN OFF YOUR PC</span><span class="work" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="Stress taken off your PC">${'<i class="on"></i>'.repeat(off)}${'<i></i>'.repeat(all - off)}</span><b>${pct}%</b>`;
-  $('#optFxSum').title = light ? `${off} of the ${all} blocks of work in the list are cut` : 'FULL cuts nothing';
+  $('#optFxSum').title = `${off} of the ${all} blocks of work in the list are cut`;
 }
 function fxKeep(keep) {
-  saveProfile({ fxKeep: keep });
+  saveProfile({ lightFx: !FX.every(([k]) => keep[k]), fxKeep: keep });
   fxDraw();
   movesDraw();
   sendMini(); // the mini player follows
 }
 $('#optKeep').addEventListener('change', (e) => {
   const k = e.target.dataset.keep;
-  if (k) fxKeep({ ...(profile.fxKeep || {}), [k]: e.target.checked });
+  if (k) fxKeep({ ...fxKept(), [k]: e.target.checked });
 });
 $$('[data-keepall]').forEach((b) => b.addEventListener('click', () => fxKeep(b.dataset.keepall === '1' ? Object.fromEntries(FX.map(([k]) => [k, true])) : {})));

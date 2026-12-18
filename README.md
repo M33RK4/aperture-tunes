@@ -201,11 +201,11 @@ Everything's under **⚙ OPTIONS** at the bottom of the side menu, sorted into s
 
 #### Optimization
 
-Anything that moves makes your computer draw the whole screen again, and that's nearly all the work this app does (it shows up as GPU in Task Manager). **SCREEN EFFECTS** is either **FULL**, where everything moves, or **LIGHT**, which looks the same but cuts the movement, so the processor and the graphics card have far less to do.
+Anything that moves makes your computer draw the whole screen again, and that's nearly all the work this app does (it shows up as GPU in Task Manager). Cut the movement and the app looks the same, but the processor and the graphics card have far less to do.
 
-You choose what LIGHT cuts. Under **WHAT STAYS ON** there's a list of everything that moves (the oscilloscope, the rolling glow, the display of dots, the record, cassette and aperture, the turning logo, blinking, sliding, typed titles, the start-up animation and Wrapped). Tick what you want to keep, everything without a tick stands still. The small bar next to each one shows how much work it is for your PC (up to three blocks), and the big bar above the list, **STRESS TAKEN OFF YOUR PC**, adds up the blocks of everything you've cut. **[ CUT EVERYTHING ]** and **[ KEEP EVERYTHING ]** do it in one go.
+You choose what gets cut. Under **WHAT STAYS ON** there's a list of everything that moves (the oscilloscope, the rolling glow, the display of dots, the record, cassette and aperture, the turning logo, blinking, sliding, typed titles, the start-up animation and Wrapped). Tick what you want to keep, everything without a tick stands still. The small bar next to each one shows how much work it is for your PC (up to three blocks), and the big bar above the list, **STRESS TAKEN OFF YOUR PC**, adds up the blocks of everything you've cut. **[ CUT EVERYTHING ]** and **[ KEEP EVERYTHING ]** do it in one go.
 
-While the app is in the tray or minimised it doesn't draw anything, in any mode.
+While the app is in the tray or minimised it doesn't draw anything, whatever is ticked.
 
 ---
 

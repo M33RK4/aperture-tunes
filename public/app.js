@@ -60,7 +60,7 @@ const rgba = (k, a) => `rgba(${C[k]},${a})`;
 
 // ---- what's allowed to move ----
 // anything that moves makes the whole window draw itself again, and that's nearly all the CPU and graphics card the
-// app uses. LIGHT (options: SCREEN EFFECTS) stops everything that moves by itself, apart from what got ticked in its
+// app uses. LIGHT (options: OPTIMIZATION, on once anything there is unticked) stops everything that moves by itself, apart from what got ticked in its
 // list (FX in options.js, profile.fxKeep), and a window nobody can see (awake, main.js sends it) stops drawing in any
 // setting. the css goes by the classes on <html> (lightfx, and keep-… for what stays), whatever gets drawn by hand
 // asks still('dots') or moves('dots') and listens for the 'moves' event. still() alone: is LIGHT on
@@ -320,7 +320,7 @@ function applyLayout() {
   $$('#optLyr [data-lyr]').forEach((b) => b.classList.toggle('on', (b.dataset.lyr === '1') === (profile.lyricsDl !== false)));
   $$('#optMouse [data-mouse]').forEach((b) => b.classList.toggle('on', +b.dataset.mouse === (profile.hideMouse ?? 3)));
   // on/off switches: [element, its data key, whether it's on]
-  for (const [sel, key, on] of [['#optLoud', 'loud', profile.sameLoudness !== false], ['#optSleep', 'sleep', !!profile.sleepBtn], ['#optAuto', 'auto', !!profile.autoPl], ['#optBoot', 'boot', profile.bootScreen !== false], ['#optUpd', 'upd', profile.updCheck !== false], ['#optSpotify', 'spotify', !!profile.spotify], ['#optNeon', 'neon', profile.neon !== false], ['#optFx', 'fx', !!profile.lightFx], ['#optClock', 'clock', clock12()]]) {
+  for (const [sel, key, on] of [['#optLoud', 'loud', profile.sameLoudness !== false], ['#optSleep', 'sleep', !!profile.sleepBtn], ['#optAuto', 'auto', !!profile.autoPl], ['#optBoot', 'boot', profile.bootScreen !== false], ['#optUpd', 'upd', profile.updCheck !== false], ['#optSpotify', 'spotify', !!profile.spotify], ['#optNeon', 'neon', profile.neon !== false], ['#optClock', 'clock', clock12()]]) {
     $$(`${sel} [data-${key}]`).forEach((b) => b.classList.toggle('on', (b.dataset[key] === '1') === on));
   }
   movesDraw();
@@ -402,7 +402,6 @@ const SWITCHES = {
   upd: ['updCheck', () => checkForUpdate()],
   neon: ['neon', () => {}],
   spotify: ['spotify', () => { if (profile.spotify) spSwitchedOn(), toast('> SPOTIFY IS IN THE SIDE MENU NOW. THE MUSIC PLAYER HERE IS PUT AWAY UNTIL YOU HIDE SPOTIFY AGAIN.'); }],
-  fx: ['lightFx', () => sendMini()], // the mini player follows
   clock: ['clock12', () => { tick(); document.dispatchEvent(new CustomEvent('clock')); }],
 };
 for (const [key, [field, after]] of Object.entries(SWITCHES)) {

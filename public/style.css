@@ -63,7 +63,7 @@ button { font: inherit; }
   animation: roll 7s linear infinite;
 }
 @keyframes roll { to { top: 100%; } }
-/* SCREEN EFFECTS: LIGHT. nothing moves by itself: every animation is over the moment it starts (so whatever it was
+/* LIGHT (OPTIMIZATION with anything unticked). nothing moves by itself: every animation is over the moment it starts (so whatever it was
    leading up to is there straight away), and the rolling band is gone. the scanlines and the glow cost nothing as
    long as they stand still, so those stay. what got ticked in the list (keep-... on <html>, FX in options.js) is
    left out here, so it goes on like in FULL */
@@ -534,7 +534,6 @@ body.npmoving, body.npmoving * { cursor: grabbing !important; }
 .fxsum .work i.on { background: var(--amber); border-color: var(--amber); box-shadow: 0 0 6px var(--glow); }
 .fxsum b { flex: none; min-width: 40px; text-align: right; color: var(--amber-hi); font-weight: normal; font-size: 14px; text-shadow: 0 0 6px var(--glow); }
 .keeps { border: 1px solid rgba(var(--rgb), .25); }
-.keeps.off { opacity: .5; }
 .keep { display: grid; grid-template-columns: 16px minmax(0, 1fr) 40px 44px; gap: 12px; align-items: center; padding: 7px 12px; cursor: pointer; border-bottom: 1px dashed rgba(var(--rgb), .16); }
 .keep:last-child { border-bottom: none; }
 .keep:hover { background: rgba(var(--rgb), .06); }
